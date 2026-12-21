@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -26,9 +29,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kclynch.fitness90.data.Goals2027
 import com.kclynch.fitness90.data.Lift
+import com.kclynch.fitness90.data.WorkoutSetEntry
 import com.kclynch.fitness90.ui.components.IfThenPlanCard
 import com.kclynch.fitness90.ui.components.LogLiftDialog
+import com.kclynch.fitness90.ui.components.LogWorkoutDialog
 import com.kclynch.fitness90.ui.components.SimpleTargetLineChart
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -36,6 +42,7 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
     val state by viewModel.uiState.collectAsState()
     var showLogDialog by remember { mutableStateOf(false) }
     var logDialogLift by remember { mutableStateOf(Lift.SQUAT) }
+    var showLogWorkoutDialog by remember { mutableStateOf(false) }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
 
     Column(
@@ -109,6 +116,34 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
             }
         }
 
+        Spacer(modifier = Modifier.height(20.dp))
+        HorizontalDivider()
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Workout log", style = MaterialTheme.typography.titleMedium)
+            Button(onClick = { showLogWorkoutDialog = true }) {
+                Text("Log a Workout")
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+
+        if (state.workoutSets.isEmpty()) {
+            Text(
+                text = "No workouts logged yet.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            state.workoutSets.forEach { set ->
+                WorkoutSetRow(set = set, dateFormatter = dateFormatter)
+            }
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
         IfThenPlanCard(plan = state.ifThenPlan, onSave = viewModel::setIfThenPlan)
@@ -124,6 +159,43 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
                 viewModel.logLift(lift, date, weight)
                 showLogDialog = false
             }
+        )
+    }
+
+    if (showLogWorkoutDialog) {
+        LogWorkoutDialog(
+            suggestions = state.exerciseSuggestions,
+            onDismiss = { showLogWorkoutDialog = false },
+            onConfirm = { exerciseName, date, weight, reps ->
+                viewModel.logWorkoutSet(exerciseName, date, weight, reps)
+                showLogWorkoutDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun WorkoutSetRow(set: WorkoutSetEntry, dateFormatter: DateTimeFormatter) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = set.exerciseName,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = "${set.weightLbs.toInt()} lbs × ${set.reps}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = LocalDate.ofEpochDay(set.epochDay).format(dateFormatter),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

@@ -84,6 +84,18 @@ fun GolfScreen(viewModel: GolfViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
+        if (state.fairwayHitPercent != null || state.greensInRegulationPercent != null || state.averagePutts != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                GolfStat("Fairways", state.fairwayHitPercent?.let { "%.0f%%".format(it) } ?: "—")
+                GolfStat("GIR", state.greensInRegulationPercent?.let { "%.0f%%".format(it) } ?: "—")
+                GolfStat("Avg putts", state.averagePutts?.let { "%.1f".format(it) } ?: "—")
+            }
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
         SimpleTargetLineChart(
@@ -118,10 +130,22 @@ fun GolfScreen(viewModel: GolfViewModel) {
     if (showLogDialog) {
         LogGolfRoundDialog(
             onDismiss = { showLogDialog = false },
-            onConfirm = { date, score ->
-                viewModel.logRound(date, score)
+            onConfirm = { date, score, fairwaysHit, fairwaysTotal, girHit, girTotal, puttsPerHole ->
+                viewModel.logRound(date, score, fairwaysHit, fairwaysTotal, girHit, girTotal, puttsPerHole)
                 showLogDialog = false
             }
+        )
+    }
+}
+
+@Composable
+private fun GolfStat(label: String, value: String) {
+    Column {
+        Text(text = value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

@@ -52,7 +52,10 @@ class ChallengeViewModel(application: Application) : AndroidViewModel(applicatio
     val dayCompletedEvents: SharedFlow<Int> = _dayCompletedEvents.asSharedFlow()
 
     init {
-        viewModelScope.launch { repository.ensureTotalDaysMatchesDeadline() }
+        viewModelScope.launch {
+            repository.ensureTotalDaysMatchesDeadline()
+            repository.ensureWeightHabitTasks()
+        }
     }
 
     val uiState: StateFlow<ChallengeUiState> = combine(

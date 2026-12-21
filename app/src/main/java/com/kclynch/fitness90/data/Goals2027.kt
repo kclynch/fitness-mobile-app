@@ -13,4 +13,7 @@ object Goals2027 {
     const val WEIGHT_TARGET_LBS = 300f
     const val POWERLIFTING_TOTAL_TARGET_LBS = 1000f
     const val GOLF_SCORE_TARGET = 87
+
+    /** Daily calorie ceiling supporting the weight goal, not a goal of its own. */
+    const val DAILY_CALORIE_TARGET_KCAL = 2500
 }

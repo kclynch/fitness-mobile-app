@@ -7,10 +7,20 @@ import java.time.LocalDate
 class PowerliftingRepository(private val db: PowerliftingDatabase) {
 
     val allEntries: Flow<List<PowerliftingEntry>> = db.powerliftingDao().observeAll()
+    val allWorkoutSets: Flow<List<WorkoutSetEntry>> = db.workoutSetDao().observeAll()
+    val loggedExerciseNames: Flow<List<String>> = db.workoutSetDao().observeExerciseNames()
 
     suspend fun logLift(lift: Lift, date: LocalDate, weightLbs: Float) {
         db.powerliftingDao().insert(
             PowerliftingEntry(liftName = lift.name, epochDay = date.toEpochDay(), weightLbs = weightLbs)
+        )
+    }
+
+    suspend fun logWorkoutSet(exerciseName: String, date: LocalDate, weightLbs: Float, reps: Int) {
+        val trimmed = exerciseName.trim()
+        if (trimmed.isEmpty()) return
+        db.workoutSetDao().insert(
+            WorkoutSetEntry(exerciseName = trimmed, epochDay = date.toEpochDay(), weightLbs = weightLbs, reps = reps)
         )
     }
 

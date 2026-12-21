@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kclynch.fitness90.data.AppDatabase
+import com.kclynch.fitness90.data.CalorieEntry
 import com.kclynch.fitness90.data.ChallengeDates
 import com.kclynch.fitness90.data.ChallengeRepository
 import com.kclynch.fitness90.data.DayCompletionCategory
@@ -33,7 +34,9 @@ data class WeightUiState(
     val weightChangeInRange: Float? = null,
     val dayCategoryInRange: Map<LocalDate, DayCompletionCategory> = emptyMap(),
     val milestones: List<QuarterMilestone> = emptyList(),
-    val ifThenPlan: String = ""
+    val ifThenPlan: String = "",
+    val allCalorieEntries: List<CalorieEntry> = emptyList(),
+    val calorieEntriesInRange: List<CalorieEntry> = emptyList()
 )
 
 class WeightViewModel(application: Application) : AndroidViewModel(application) {
@@ -83,15 +86,27 @@ class WeightViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    val uiState: StateFlow<WeightUiState> = combine(
+    // combine() only has typed overloads up to 5 flows, so the weight and
+    // calorie entry flows are paired up first to stay within that.
+    private val entriesAndCalories: Flow<Pair<List<WeightEntry>, List<CalorieEntry>>> = combine(
         repository.allEntries,
+        repository.allCalorieEntries
+    ) { entries, calorieEntries -> entries to calorieEntries }
+
+    val uiState: StateFlow<WeightUiState> = combine(
+        entriesAndCalories,
         rangeStart,
         rangeEnd,
         dayCategoryByDate,
         ifThenPlan
-    ) { entries, start, end, categoryByDate, plan ->
+    ) { (entries, calorieEntries), start, end, categoryByDate, plan ->
         val sorted = entries.sortedBy { it.epochDay }
         val inRange = sorted.filter {
+            val date = LocalDate.ofEpochDay(it.epochDay)
+            !date.isBefore(start) && !date.isAfter(end)
+        }
+        val sortedCalories = calorieEntries.sortedBy { it.epochDay }
+        val caloriesInRange = sortedCalories.filter {
             val date = LocalDate.ofEpochDay(it.epochDay)
             !date.isBefore(start) && !date.isAfter(end)
         }
@@ -114,13 +129,25 @@ class WeightViewModel(application: Application) : AndroidViewModel(application) 
             weightChangeInRange = change,
             dayCategoryInRange = categoriesInRange,
             milestones = milestones,
-            ifThenPlan = plan
+            ifThenPlan = plan,
+            allCalorieEntries = sortedCalories,
+            calorieEntriesInRange = caloriesInRange
         )
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
         WeightUiState(rangeStart = rangeStart.value, rangeEnd = rangeEnd.value)
     )
+
+    fun logCalories(date: LocalDate, calories: Int) {
+        viewModelScope.launch {
+            repository.logCalories(date, calories)
+            when {
+                date.isAfter(rangeEnd.value) -> setRange(rangeStart.value, date)
+                date.isBefore(rangeStart.value) -> setRange(date, rangeEnd.value)
+            }
+        }
+    }
 
     fun logWeight(date: LocalDate, weightLbs: Float) {
         viewModelScope.launch {

@@ -1,28 +1,41 @@
 package com.kclynch.fitness90.ui.goals
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kclynch.fitness90.data.DataExporter
 import com.kclynch.fitness90.data.Goals2027
 import com.kclynch.fitness90.ui.golf.GolfViewModel
 import com.kclynch.fitness90.ui.powerlifting.PowerliftingViewModel
 import com.kclynch.fitness90.ui.weight.WeightViewModel
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -43,6 +56,9 @@ fun GoalsDashboardScreen(
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
     val daysLeft = remember { ChronoUnit.DAYS.between(LocalDate.now(), Goals2027.DEADLINE).toInt().coerceAtLeast(0) }
 
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -57,7 +73,21 @@ fun GoalsDashboardScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = {
+                coroutineScope.launch {
+                    DataExporter.exportAndShare(context)
+                }
+            }) {
+                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Export My Data")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         val currentWeight = weightState.allEntries.lastOrNull()?.weightLbs
         GoalSummaryCard(

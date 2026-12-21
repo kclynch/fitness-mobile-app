@@ -1,6 +1,7 @@
 package com.kclynch.fitness90.ui.weight
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -22,8 +24,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,9 +37,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kclynch.fitness90.data.Goals2027
+import com.kclynch.fitness90.ui.components.DayCompleteCelebration
 import com.kclynch.fitness90.ui.components.IfThenPlanCard
+import com.kclynch.fitness90.ui.components.LogCaloriesDialog
 import com.kclynch.fitness90.ui.components.LogWeightDialog
 import com.kclynch.fitness90.ui.components.WeightLineChart
+import com.kclynch.fitness90.ui.home.ChallengeUiState
+import com.kclynch.fitness90.ui.home.ChallengeViewModel
+import com.kclynch.fitness90.ui.home.DailyHabitsSection
+import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -43,20 +53,46 @@ import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WeightScreen(viewModel: WeightViewModel) {
+fun WeightScreen(
+    viewModel: WeightViewModel,
+    challengeState: ChallengeUiState.Active,
+    challengeViewModel: ChallengeViewModel
+) {
     val state by viewModel.uiState.collectAsState()
 
     var showLogDialog by remember { mutableStateOf(false) }
     var logDialogInitialDate by remember { mutableStateOf(LocalDate.now()) }
+    var showLogCaloriesDialog by remember { mutableStateOf(false) }
     var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
     var showDayQuality by remember { mutableStateOf(false) }
+    var showCalories by remember { mutableStateOf(false) }
+    var showCelebration by remember { mutableStateOf(false) }
+    var celebrationKey by remember { mutableIntStateOf(0) }
 
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
     val entriesByDate = remember(state.allEntries) {
         state.allEntries.associateBy { LocalDate.ofEpochDay(it.epochDay) }
     }
+    val calorieEntriesByDate = remember(state.allCalorieEntries) {
+        state.allCalorieEntries.associateBy { LocalDate.ofEpochDay(it.epochDay) }
+    }
 
+    LaunchedEffect(challengeViewModel) {
+        challengeViewModel.dayCompletedEvents.collect {
+            celebrationKey++
+            showCelebration = true
+        }
+    }
+
+    LaunchedEffect(showCelebration) {
+        if (showCelebration) {
+            delay(2000)
+            showCelebration = false
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -106,6 +142,21 @@ fun WeightScreen(viewModel: WeightViewModel) {
             }
         }
 
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedButton(
+            onClick = { showLogCaloriesDialog = true },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Log Calories", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        DailyHabitsSection(state = challengeState, viewModel = challengeViewModel, modifier = Modifier.fillMaxWidth())
+
+        Spacer(modifier = Modifier.height(20.dp))
+        HorizontalDivider()
         Spacer(modifier = Modifier.height(20.dp))
 
         Text("Date range", style = MaterialTheme.typography.titleSmall)
@@ -169,6 +220,15 @@ fun WeightScreen(viewModel: WeightViewModel) {
             Switch(checked = showDayQuality, onCheckedChange = { showDayQuality = it })
         }
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Show calories on graph", style = MaterialTheme.typography.bodyMedium)
+            Switch(checked = showCalories, onCheckedChange = { showCalories = it })
+        }
+
         Spacer(modifier = Modifier.height(4.dp))
 
         WeightLineChart(
@@ -178,6 +238,9 @@ fun WeightScreen(viewModel: WeightViewModel) {
             dayCategoryInRange = state.dayCategoryInRange,
             showDayQuality = showDayQuality,
             targetWeight = Goals2027.WEIGHT_TARGET_LBS,
+            calorieEntries = state.calorieEntriesInRange,
+            showCalories = showCalories,
+            calorieTarget = Goals2027.DAILY_CALORIE_TARGET_KCAL.toFloat(),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(260.dp)
@@ -203,6 +266,13 @@ fun WeightScreen(viewModel: WeightViewModel) {
         Spacer(modifier = Modifier.height(80.dp))
     }
 
+        DayCompleteCelebration(
+            visible = showCelebration,
+            key = celebrationKey,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+
     if (showLogDialog) {
         LogWeightDialog(
             initialDate = logDialogInitialDate,
@@ -211,6 +281,18 @@ fun WeightScreen(viewModel: WeightViewModel) {
             onConfirm = { date, weight ->
                 viewModel.logWeight(date, weight)
                 showLogDialog = false
+            }
+        )
+    }
+
+    if (showLogCaloriesDialog) {
+        LogCaloriesDialog(
+            initialDate = LocalDate.now(),
+            existingCaloriesLookup = { date -> calorieEntriesByDate[date]?.calories },
+            onDismiss = { showLogCaloriesDialog = false },
+            onConfirm = { date, calories ->
+                viewModel.logCalories(date, calories)
+                showLogCaloriesDialog = false
             }
         )
     }

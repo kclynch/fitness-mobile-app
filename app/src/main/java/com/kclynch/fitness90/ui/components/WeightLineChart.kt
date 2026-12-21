@@ -20,11 +20,14 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.kclynch.fitness90.data.CalorieEntry
 import com.kclynch.fitness90.data.DayCompletionCategory
 import com.kclynch.fitness90.data.WeightEntry
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+
+private val CalorieColor = Color(0xFFEF6C00)
 
 @Composable
 fun WeightLineChart(
@@ -34,6 +37,9 @@ fun WeightLineChart(
     dayCategoryInRange: Map<LocalDate, DayCompletionCategory> = emptyMap(),
     showDayQuality: Boolean = false,
     targetWeight: Float? = null,
+    calorieEntries: List<CalorieEntry> = emptyList(),
+    showCalories: Boolean = false,
+    calorieTarget: Float? = null,
     modifier: Modifier = Modifier
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
@@ -121,6 +127,49 @@ fun WeightLineChart(
             points.forEach { point ->
                 drawCircle(color = lineColor, radius = 4.dp.toPx(), center = point)
             }
+
+            if (showCalories && calorieEntries.isNotEmpty()) {
+                val minCal = calorieEntries.minOf { it.calories }
+                    .let { if (calorieTarget != null) minOf(it, calorieTarget.toInt()) else it }
+                    .toFloat()
+                val maxCal = calorieEntries.maxOf { it.calories }
+                    .let { if (calorieTarget != null) maxOf(it, calorieTarget.toInt()) else it }
+                    .toFloat()
+                val calorieSpan = (maxCal - minCal).let { if (it < 1f) 1f else it }
+                val yForCalories = { calories: Float ->
+                    val fraction = ((calories - minCal) / calorieSpan).coerceIn(0f, 1f)
+                    size.height - fraction * size.height
+                }
+
+                if (calorieTarget != null) {
+                    val calorieTargetY = yForCalories(calorieTarget)
+                    drawLine(
+                        color = CalorieColor,
+                        start = Offset(0f, calorieTargetY),
+                        end = Offset(size.width, calorieTargetY),
+                        strokeWidth = 2.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 8f), 0f)
+                    )
+                }
+
+                val caloriePoints = calorieEntries.map { entry ->
+                    val date = LocalDate.ofEpochDay(entry.epochDay)
+                    Offset(x = xForDate(date), y = yForCalories(entry.calories.toFloat()))
+                }
+                for (i in 0 until caloriePoints.size - 1) {
+                    drawLine(
+                        color = CalorieColor,
+                        start = caloriePoints[i],
+                        end = caloriePoints[i + 1],
+                        strokeWidth = 3.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f), 0f)
+                    )
+                }
+                caloriePoints.forEach { point ->
+                    drawCircle(color = CalorieColor, radius = 3.5.dp.toPx(), center = point)
+                }
+            }
         }
         Text(
             text = "%.1f lbs".format(minWeight),
@@ -148,6 +197,12 @@ fun WeightLineChart(
                 DayQualityLegendItem("Missed 2-3", DayCompletionCategory.YELLOW.color())
                 DayQualityLegendItem("Missed 4+", DayCompletionCategory.RED.color())
             }
+        }
+        if (showCalories && calorieEntries.isNotEmpty()) {
+            DayQualityLegendItem(
+                label = if (calorieTarget != null) "Calories (target ${calorieTarget.toInt()})" else "Calories",
+                color = CalorieColor
+            )
         }
     }
 }

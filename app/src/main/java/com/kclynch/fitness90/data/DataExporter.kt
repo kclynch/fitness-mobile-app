@@ -1,0 +1,140 @@
+package com.kclynch.fitness90.data
+
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+/**
+ * Builds a plain-text snapshot of everything logged across all four goals,
+ * for the user to hand to someone (or an AI assistant) for a progress
+ * review — there's no in-app AI feedback feature, so this is the bridge to
+ * get the data out. Reads straight from each repository rather than
+ * through the screens' ViewModels, since it needs the full, unfiltered
+ * history rather than whatever range a screen currently has selected.
+ */
+object DataExporter {
+    private val dateFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy")
+
+    suspend fun buildReport(context: Context): String {
+        val challengeRepo = ChallengeRepository(AppDatabase.getInstance(context))
+        val weightRepo = WeightRepository(WeightDatabase.getInstance(context))
+        val liftingRepo = PowerliftingRepository(PowerliftingDatabase.getInstance(context))
+        val golfRepo = GolfRepository(GolfDatabase.getInstance(context))
+
+        val challenge = challengeRepo.challenge.first()
+        val tasks = challengeRepo.tasks.first()
+        val checks = challengeRepo.allChecks.first()
+        val weightEntries = weightRepo.allEntries.first().sortedBy { it.epochDay }
+        val calorieEntries = weightRepo.allCalorieEntries.first().sortedBy { it.epochDay }
+        val liftEntries = liftingRepo.allEntries.first().sortedBy { it.epochDay }
+        val workoutSets = liftingRepo.allWorkoutSets.first().sortedBy { it.epochDay }
+        val golfRounds = golfRepo.allRounds.first().sortedBy { it.epochDay }
+
+        val sb = StringBuilder()
+        sb.appendLine("2027 Goals \u2014 Data Export")
+        sb.appendLine("Generated: ${LocalDate.now().format(dateFormatter)}")
+        sb.appendLine()
+
+        sb.appendLine("== WEIGHT ==")
+        sb.appendLine("Goal: under ${Goals2027.WEIGHT_TARGET_LBS.toInt()} lbs by ${Goals2027.DEADLINE.format(dateFormatter)}")
+        sb.appendLine("Weigh-ins (${weightEntries.size}):")
+        if (weightEntries.isEmpty()) sb.appendLine("  (none logged)")
+        weightEntries.forEach {
+            sb.appendLine("  ${LocalDate.ofEpochDay(it.epochDay).format(dateFormatter)}: ${it.weightLbs} lbs")
+        }
+        sb.appendLine("Calories logged (${calorieEntries.size}), daily target ${Goals2027.DAILY_CALORIE_TARGET_KCAL} kcal:")
+        if (calorieEntries.isEmpty()) sb.appendLine("  (none logged)")
+        calorieEntries.forEach {
+            sb.appendLine("  ${LocalDate.ofEpochDay(it.epochDay).format(dateFormatter)}: ${it.calories} kcal")
+        }
+        sb.appendLine()
+
+        sb.appendLine("== POWERLIFTING ==")
+        sb.appendLine(
+            "Goal: ${Goals2027.POWERLIFTING_TOTAL_TARGET_LBS.toInt()} lb total " +
+                "(squat + bench + deadlift) by ${Goals2027.DEADLINE.format(dateFormatter)}"
+        )
+        sb.appendLine("PR log (${liftEntries.size} entries):")
+        if (liftEntries.isEmpty()) sb.appendLine("  (none logged)")
+        liftEntries.forEach {
+            sb.appendLine("  ${LocalDate.ofEpochDay(it.epochDay).format(dateFormatter)} ${it.lift.displayName}: ${it.weightLbs.toInt()} lbs")
+        }
+        sb.appendLine("Workout log (${workoutSets.size} sets):")
+        if (workoutSets.isEmpty()) sb.appendLine("  (none logged)")
+        workoutSets.forEach {
+            sb.appendLine(
+                "  ${LocalDate.ofEpochDay(it.epochDay).format(dateFormatter)} ${it.exerciseName}: " +
+                    "${it.weightLbs.toInt()} lbs x ${it.reps}"
+            )
+        }
+        sb.appendLine()
+
+        sb.appendLine("== GOLF ==")
+        sb.appendLine("Goal: shoot ${Goals2027.GOLF_SCORE_TARGET} by ${Goals2027.DEADLINE.format(dateFormatter)}")
+        sb.appendLine("Rounds (${golfRounds.size}):")
+        if (golfRounds.isEmpty()) sb.appendLine("  (none logged)")
+        golfRounds.forEach { round ->
+            val details = buildList {
+                if (round.fairwaysHit != null && round.fairwaysTotal != null) {
+                    add("Fairways ${round.fairwaysHit}/${round.fairwaysTotal}")
+                }
+                if (round.greensInRegulationHit != null && round.greensInRegulationTotal != null) {
+                    add("GIR ${round.greensInRegulationHit}/${round.greensInRegulationTotal}")
+                }
+                round.totalPutts?.let { add("Putts $it") }
+            }
+            val suffix = if (details.isNotEmpty()) " (${details.joinToString(", ")})" else ""
+            sb.appendLine("  ${LocalDate.ofEpochDay(round.epochDay).format(dateFormatter)}: Score ${round.score}$suffix")
+        }
+        sb.appendLine()
+
+        sb.appendLine("== DAILY HABITS ==")
+        if (challenge == null || tasks.isEmpty()) {
+            sb.appendLine("  (not started)")
+        } else {
+            val status = ChallengeDates.status(challenge)
+            sb.appendLine("Tasks: ${tasks.joinToString(", ") { it.title }}")
+            sb.appendLine("Started: ${status.startDate.format(dateFormatter)}")
+            val checksByDay = checks.groupBy { it.dayNumber }
+            var anyLogged = false
+            (1 until status.todayDayNumber).forEach { day ->
+                val checkedIds = checksByDay[day].orEmpty().filter { it.isChecked }.map { it.taskId }.toSet()
+                if (checkedIds.isNotEmpty()) {
+                    anyLogged = true
+                    val date = status.startDate.plusDays((day - 1).toLong())
+                    val summary = tasks.joinToString(", ") { task ->
+                        "${task.title}: ${if (checkedIds.contains(task.id)) "done" else "missed"}"
+                    }
+                    sb.appendLine("  Day $day (${date.format(dateFormatter)}): $summary")
+                }
+            }
+            if (!anyLogged) sb.appendLine("  (no days logged yet)")
+        }
+
+        return sb.toString()
+    }
+
+    /** Writes the report to a cache file and opens the system share sheet for it. */
+    suspend fun exportAndShare(context: Context) {
+        val report = buildReport(context)
+        val uri = withContext(Dispatchers.IO) {
+            val exportsDir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val file = File(exportsDir, "2027-goals-export.txt")
+            file.writeText(report)
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "2027 Goals \u2014 Data Export")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "Share your data export"))
+    }
+}

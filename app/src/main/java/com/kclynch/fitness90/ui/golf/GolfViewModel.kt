@@ -24,7 +24,10 @@ data class GolfUiState(
     val roundsPlayed: Int = 0,
     val scoreOverTime: List<Pair<LocalDate, Float>> = emptyList(),
     val milestones: List<QuarterMilestone> = emptyList(),
-    val ifThenPlan: String = ""
+    val ifThenPlan: String = "",
+    val fairwayHitPercent: Float? = null,
+    val greensInRegulationPercent: Float? = null,
+    val averagePutts: Float? = null
 )
 
 class GolfViewModel(application: Application) : AndroidViewModel(application) {
@@ -47,18 +50,48 @@ class GolfViewModel(application: Application) : AndroidViewModel(application) {
             quarterlyMilestones(firstDate, firstScore, Goals2027.DEADLINE, Goals2027.GOLF_SCORE_TARGET.toFloat())
         }.orEmpty()
 
+        val fairwayRounds = sorted.filter { it.fairwaysHit != null && it.fairwaysTotal != null }
+        val fairwayPercent = fairwayRounds.takeIf { it.isNotEmpty() }?.let { rounds ->
+            val hit = rounds.sumOf { it.fairwaysHit ?: 0 }
+            val total = rounds.sumOf { it.fairwaysTotal ?: 0 }
+            if (total > 0) 100f * hit / total else null
+        }
+
+        val girRounds = sorted.filter { it.greensInRegulationHit != null && it.greensInRegulationTotal != null }
+        val girPercent = girRounds.takeIf { it.isNotEmpty() }?.let { rounds ->
+            val hit = rounds.sumOf { it.greensInRegulationHit ?: 0 }
+            val total = rounds.sumOf { it.greensInRegulationTotal ?: 0 }
+            if (total > 0) 100f * hit / total else null
+        }
+
+        val puttsRounds = sorted.mapNotNull { it.totalPutts }
+        val averagePutts = puttsRounds.takeIf { it.isNotEmpty() }?.average()?.toFloat()
+
         GolfUiState(
             bestScore = sorted.minOfOrNull { it.score },
             latestScore = sorted.lastOrNull()?.score,
             roundsPlayed = sorted.size,
             scoreOverTime = scoreOverTime,
             milestones = milestones,
-            ifThenPlan = plan
+            ifThenPlan = plan,
+            fairwayHitPercent = fairwayPercent,
+            greensInRegulationPercent = girPercent,
+            averagePutts = averagePutts
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GolfUiState())
 
-    fun logRound(date: LocalDate, score: Int) {
-        viewModelScope.launch { repository.logRound(date, score) }
+    fun logRound(
+        date: LocalDate,
+        score: Int,
+        fairwaysHit: Int? = null,
+        fairwaysTotal: Int? = null,
+        girHit: Int? = null,
+        girTotal: Int? = null,
+        puttsPerHole: List<Int?>? = null
+    ) {
+        viewModelScope.launch {
+            repository.logRound(date, score, fairwaysHit, fairwaysTotal, girHit, girTotal, puttsPerHole)
+        }
     }
 
     fun setIfThenPlan(plan: String) {

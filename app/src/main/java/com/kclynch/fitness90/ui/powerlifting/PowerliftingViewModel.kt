@@ -10,7 +10,9 @@ import com.kclynch.fitness90.data.Lift
 import com.kclynch.fitness90.data.PowerliftingDatabase
 import com.kclynch.fitness90.data.PowerliftingRepository
 import com.kclynch.fitness90.data.QuarterMilestone
+import com.kclynch.fitness90.data.WorkoutSetEntry
 import com.kclynch.fitness90.data.quarterlyMilestones
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +26,9 @@ data class PowerliftingUiState(
     val total: Float = 0f,
     val totalOverTime: List<Pair<LocalDate, Float>> = emptyList(),
     val milestones: List<QuarterMilestone> = emptyList(),
-    val ifThenPlan: String = ""
+    val ifThenPlan: String = "",
+    val workoutSets: List<WorkoutSetEntry> = emptyList(),
+    val exerciseSuggestions: List<String> = WorkoutSetEntry.COMMON_EXERCISES
 )
 
 class PowerliftingViewModel(application: Application) : AndroidViewModel(application) {
@@ -42,8 +46,10 @@ class PowerliftingViewModel(application: Application) : AndroidViewModel(applica
 
     val uiState: StateFlow<PowerliftingUiState> = combine(
         repository.allEntries,
-        ifThenPlan
-    ) { entries, plan ->
+        ifThenPlan,
+        repository.allWorkoutSets,
+        repository.loggedExerciseNames
+    ) { entries, plan, workoutSets, loggedNames ->
         val sorted = entries.sortedBy { it.epochDay }
 
         val bestByLift = mutableMapOf<Lift, Float>()
@@ -60,17 +66,25 @@ class PowerliftingViewModel(application: Application) : AndroidViewModel(applica
             quarterlyMilestones(firstDate, firstTotal, Goals2027.DEADLINE, Goals2027.POWERLIFTING_TOTAL_TARGET_LBS)
         }.orEmpty()
 
+        val suggestions = (WorkoutSetEntry.COMMON_EXERCISES + loggedNames).distinct()
+
         PowerliftingUiState(
             bestByLift = bestByLift,
             total = bestByLift.values.sum(),
             totalOverTime = totalOverTime,
             milestones = milestones,
-            ifThenPlan = plan
+            ifThenPlan = plan,
+            workoutSets = workoutSets,
+            exerciseSuggestions = suggestions
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PowerliftingUiState())
 
     fun logLift(lift: Lift, date: LocalDate, weightLbs: Float) {
         viewModelScope.launch { repository.logLift(lift, date, weightLbs) }
+    }
+
+    fun logWorkoutSet(exerciseName: String, date: LocalDate, weightLbs: Float, reps: Int) {
+        viewModelScope.launch { repository.logWorkoutSet(exerciseName, date, weightLbs, reps) }
     }
 
     fun setIfThenPlan(plan: String) {

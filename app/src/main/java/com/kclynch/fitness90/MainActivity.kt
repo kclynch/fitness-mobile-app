@@ -8,11 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -32,7 +31,6 @@ import com.kclynch.fitness90.ui.golf.GolfScreen
 import com.kclynch.fitness90.ui.golf.GolfViewModel
 import com.kclynch.fitness90.ui.home.ChallengeUiState
 import com.kclynch.fitness90.ui.home.ChallengeViewModel
-import com.kclynch.fitness90.ui.home.HomeScreen
 import com.kclynch.fitness90.ui.powerlifting.PowerliftingScreen
 import com.kclynch.fitness90.ui.powerlifting.PowerliftingViewModel
 import com.kclynch.fitness90.ui.setup.SetupScreen
@@ -62,7 +60,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppTab { Goals, Habits, Weight, Lifts, Golf }
+private enum class AppTab { Goals, Weight, Lifts, Golf }
 
 @Composable
 fun Fitness90App(
@@ -93,15 +91,9 @@ fun Fitness90App(
                             label = { Text("Goals") }
                         )
                         NavigationBarItem(
-                            selected = selectedTab == AppTab.Habits,
-                            onClick = { selectedTab = AppTab.Habits },
-                            icon = { Icon(Icons.Filled.CheckCircle, contentDescription = null) },
-                            label = { Text("Habits") }
-                        )
-                        NavigationBarItem(
                             selected = selectedTab == AppTab.Weight,
                             onClick = { selectedTab = AppTab.Weight },
-                            icon = { Icon(Icons.Filled.ShowChart, contentDescription = null) },
+                            icon = { Icon(Icons.Filled.ArrowDownward, contentDescription = null) },
                             label = { Text("Weight") }
                         )
                         NavigationBarItem(
@@ -133,8 +125,11 @@ fun Fitness90App(
                             onNavigateToPowerlifting = { selectedTab = AppTab.Lifts },
                             onNavigateToGolf = { selectedTab = AppTab.Golf }
                         )
-                        AppTab.Habits -> HomeScreen(state = current, viewModel = challengeViewModel)
-                        AppTab.Weight -> WeightScreen(viewModel = weightViewModel)
+                        AppTab.Weight -> WeightScreen(
+                            viewModel = weightViewModel,
+                            challengeState = current,
+                            challengeViewModel = challengeViewModel
+                        )
                         AppTab.Lifts -> PowerliftingScreen(viewModel = powerliftingViewModel)
                         AppTab.Golf -> GolfScreen(viewModel = golfViewModel)
                     }

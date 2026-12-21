@@ -13,3 +13,15 @@ interface PowerliftingDao {
     @Insert
     suspend fun insert(entry: PowerliftingEntry)
 }
+
+@Dao
+interface WorkoutSetDao {
+    @Query("SELECT * FROM workout_sets ORDER BY epochDay DESC, id DESC")
+    fun observeAll(): Flow<List<WorkoutSetEntry>>
+
+    @Query("SELECT DISTINCT exerciseName FROM workout_sets ORDER BY exerciseName ASC")
+    fun observeExerciseNames(): Flow<List<String>>
+
+    @Insert
+    suspend fun insert(entry: WorkoutSetEntry)
+}

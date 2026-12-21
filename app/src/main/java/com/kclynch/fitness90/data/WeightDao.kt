@@ -17,3 +17,15 @@ interface WeightDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entry: WeightEntry)
 }
+
+@Dao
+interface CalorieDao {
+    @Query("SELECT * FROM calorie_entries ORDER BY epochDay ASC")
+    fun observeAll(): Flow<List<CalorieEntry>>
+
+    @Query("SELECT * FROM calorie_entries WHERE epochDay = :epochDay LIMIT 1")
+    suspend fun findByDate(epochDay: Long): CalorieEntry?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: CalorieEntry)
+}

@@ -47,6 +47,21 @@ class ChallengeRepository(private val db: AppDatabase) {
     private fun totalDaysThrough2027(startDate: LocalDate): Int =
         (ChronoUnit.DAYS.between(startDate, Goals2027.DEADLINE).toInt() + 1).coerceAtLeast(1)
 
+    /**
+     * This checklist used to be a general set of daily habits; it's now
+     * scoped specifically to the Weight goal, with exactly two items. If the
+     * stored list doesn't match, replace it once — there's no meaningful way
+     * to "migrate" five arbitrary habit titles into these two.
+     */
+    suspend fun ensureWeightHabitTasks() {
+        val current = db.taskDao().observeTasks().first()
+        if (current.map { it.title } == DEFAULT_TASKS) return
+        current.forEach { db.taskDao().delete(it) }
+        DEFAULT_TASKS.forEachIndexed { index, title ->
+            db.taskDao().insert(ChecklistTask(title = title, sortOrder = index))
+        }
+    }
+
     suspend fun addTask(title: String) {
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
@@ -87,11 +102,8 @@ class ChallengeRepository(private val db: AppDatabase) {
 
     companion object {
         val DEFAULT_TASKS = listOf(
-            "Workout for 45 minutes",
-            "Drink a gallon of water",
-            "Follow a diet plan",
-            "Read 10 pages of a book",
-            "Take a progress photo"
+            "Log weight",
+            "Track macros"
         )
     }
 }
