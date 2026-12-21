@@ -29,6 +29,23 @@ import java.time.temporal.ChronoUnit
 
 private val CalorieColor = Color(0xFFEF6C00)
 
+private val PerfectGreen = Color(0xFF2E7D32)
+private val MissedOneGreen = Color(0xFF2E7D32)
+private val MissedYellow = Color(0xFFFBC02D)
+private val MissedRed = Color(0xFFE53935)
+
+/**
+ * Colors the optional "show day quality" overlay on this chart. Used to
+ * live alongside [DayCategorySummary] (removed when the day-picker's own
+ * color coding was dropped); this is now its only caller.
+ */
+fun DayCompletionCategory.color(): Color = when (this) {
+    DayCompletionCategory.PERFECT -> PerfectGreen
+    DayCompletionCategory.GREEN -> MissedOneGreen
+    DayCompletionCategory.YELLOW -> MissedYellow
+    DayCompletionCategory.RED -> MissedRed
+}
+
 @Composable
 fun WeightLineChart(
     entries: List<WeightEntry>,
