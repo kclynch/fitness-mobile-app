@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -32,9 +33,11 @@ fun WeightLineChart(
     rangeEnd: LocalDate,
     dayCategoryInRange: Map<LocalDate, DayCompletionCategory> = emptyMap(),
     showDayQuality: Boolean = false,
+    targetWeight: Float? = null,
     modifier: Modifier = Modifier
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
+    val targetColor = MaterialTheme.colorScheme.tertiary
     val gridColor = MaterialTheme.colorScheme.outlineVariant
 
     if (entries.size < 2) {
@@ -49,8 +52,8 @@ fun WeightLineChart(
         return
     }
 
-    val minWeight = entries.minOf { it.weightLbs }
-    val maxWeight = entries.maxOf { it.weightLbs }
+    val minWeight = entries.minOf { it.weightLbs }.let { if (targetWeight != null) minOf(it, targetWeight) else it }
+    val maxWeight = entries.maxOf { it.weightLbs }.let { if (targetWeight != null) maxOf(it, targetWeight) else it }
     val weightSpan = (maxWeight - minWeight).let { if (it < 1f) 1f else it }
     val totalDaySpan = ChronoUnit.DAYS.between(rangeStart, rangeEnd).toFloat().let { if (it < 1f) 1f else it }
     val dateFormatter = DateTimeFormatter.ofPattern("MMM d")
@@ -80,11 +83,25 @@ fun WeightLineChart(
                 val xFraction = (ChronoUnit.DAYS.between(rangeStart, date).toFloat() / totalDaySpan).coerceIn(0f, 1f)
                 xFraction * size.width
             }
+            val yForWeight = { weight: Float ->
+                val yFraction = ((weight - minWeight) / weightSpan).coerceIn(0f, 1f)
+                size.height - yFraction * size.height
+            }
+
+            if (targetWeight != null) {
+                val targetY = yForWeight(targetWeight)
+                drawLine(
+                    color = targetColor,
+                    start = Offset(0f, targetY),
+                    end = Offset(size.width, targetY),
+                    strokeWidth = 2.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
+                )
+            }
 
             val points = entries.map { entry ->
                 val date = LocalDate.ofEpochDay(entry.epochDay)
-                val yFraction = ((entry.weightLbs - minWeight) / weightSpan).coerceIn(0f, 1f)
-                Offset(x = xForDate(date), y = size.height - yFraction * size.height)
+                Offset(x = xForDate(date), y = yForWeight(entry.weightLbs))
             }
 
             for (i in 0 until points.size - 1) {

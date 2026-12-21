@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,9 +27,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.kclynch.fitness90.ui.goals.GoalsDashboardScreen
+import com.kclynch.fitness90.ui.golf.GolfScreen
+import com.kclynch.fitness90.ui.golf.GolfViewModel
 import com.kclynch.fitness90.ui.home.ChallengeUiState
 import com.kclynch.fitness90.ui.home.ChallengeViewModel
 import com.kclynch.fitness90.ui.home.HomeScreen
+import com.kclynch.fitness90.ui.powerlifting.PowerliftingScreen
+import com.kclynch.fitness90.ui.powerlifting.PowerliftingViewModel
 import com.kclynch.fitness90.ui.setup.SetupScreen
 import com.kclynch.fitness90.ui.theme.Fitness90Theme
 import com.kclynch.fitness90.ui.weight.WeightScreen
@@ -36,6 +44,8 @@ class MainActivity : ComponentActivity() {
 
     private val challengeViewModel: ChallengeViewModel by viewModels()
     private val weightViewModel: WeightViewModel by viewModels()
+    private val powerliftingViewModel: PowerliftingViewModel by viewModels()
+    private val golfViewModel: GolfViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,17 +55,22 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    Fitness90App(challengeViewModel, weightViewModel)
+                    Fitness90App(challengeViewModel, weightViewModel, powerliftingViewModel, golfViewModel)
                 }
             }
         }
     }
 }
 
-private enum class AppTab { Challenge, Weight }
+private enum class AppTab { Goals, Habits, Weight, Lifts, Golf }
 
 @Composable
-fun Fitness90App(challengeViewModel: ChallengeViewModel, weightViewModel: WeightViewModel) {
+fun Fitness90App(
+    challengeViewModel: ChallengeViewModel,
+    weightViewModel: WeightViewModel,
+    powerliftingViewModel: PowerliftingViewModel,
+    golfViewModel: GolfViewModel
+) {
     val state by challengeViewModel.uiState.collectAsState()
 
     when (val current = state) {
@@ -66,22 +81,40 @@ fun Fitness90App(challengeViewModel: ChallengeViewModel, weightViewModel: Weight
             SetupScreen(onStartChallenge = challengeViewModel::startChallenge)
         }
         is ChallengeUiState.Active -> {
-            var selectedTab by remember { mutableStateOf(AppTab.Challenge) }
+            var selectedTab by remember { mutableStateOf(AppTab.Goals) }
 
             Scaffold(
                 bottomBar = {
                     NavigationBar {
                         NavigationBarItem(
-                            selected = selectedTab == AppTab.Challenge,
-                            onClick = { selectedTab = AppTab.Challenge },
+                            selected = selectedTab == AppTab.Goals,
+                            onClick = { selectedTab = AppTab.Goals },
+                            icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                            label = { Text("Goals") }
+                        )
+                        NavigationBarItem(
+                            selected = selectedTab == AppTab.Habits,
+                            onClick = { selectedTab = AppTab.Habits },
                             icon = { Icon(Icons.Filled.CheckCircle, contentDescription = null) },
-                            label = { Text("Challenge") }
+                            label = { Text("Habits") }
                         )
                         NavigationBarItem(
                             selected = selectedTab == AppTab.Weight,
                             onClick = { selectedTab = AppTab.Weight },
                             icon = { Icon(Icons.Filled.ShowChart, contentDescription = null) },
                             label = { Text("Weight") }
+                        )
+                        NavigationBarItem(
+                            selected = selectedTab == AppTab.Lifts,
+                            onClick = { selectedTab = AppTab.Lifts },
+                            icon = { Icon(Icons.Filled.FitnessCenter, contentDescription = null) },
+                            label = { Text("Lifts") }
+                        )
+                        NavigationBarItem(
+                            selected = selectedTab == AppTab.Golf,
+                            onClick = { selectedTab = AppTab.Golf },
+                            icon = { Icon(Icons.Filled.Flag, contentDescription = null) },
+                            label = { Text("Golf") }
                         )
                     }
                 }
@@ -92,8 +125,18 @@ fun Fitness90App(challengeViewModel: ChallengeViewModel, weightViewModel: Weight
                         .padding(padding)
                 ) {
                     when (selectedTab) {
-                        AppTab.Challenge -> HomeScreen(state = current, viewModel = challengeViewModel)
+                        AppTab.Goals -> GoalsDashboardScreen(
+                            weightViewModel = weightViewModel,
+                            powerliftingViewModel = powerliftingViewModel,
+                            golfViewModel = golfViewModel,
+                            onNavigateToWeight = { selectedTab = AppTab.Weight },
+                            onNavigateToPowerlifting = { selectedTab = AppTab.Lifts },
+                            onNavigateToGolf = { selectedTab = AppTab.Golf }
+                        )
+                        AppTab.Habits -> HomeScreen(state = current, viewModel = challengeViewModel)
                         AppTab.Weight -> WeightScreen(viewModel = weightViewModel)
+                        AppTab.Lifts -> PowerliftingScreen(viewModel = powerliftingViewModel)
+                        AppTab.Golf -> GolfScreen(viewModel = golfViewModel)
                     }
                 }
             }

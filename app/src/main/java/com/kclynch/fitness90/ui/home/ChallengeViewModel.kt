@@ -51,6 +51,10 @@ class ChallengeViewModel(application: Application) : AndroidViewModel(applicatio
     private val _dayCompletedEvents = MutableSharedFlow<Int>(extraBufferCapacity = 1)
     val dayCompletedEvents: SharedFlow<Int> = _dayCompletedEvents.asSharedFlow()
 
+    init {
+        viewModelScope.launch { repository.ensureTotalDaysMatchesDeadline() }
+    }
+
     val uiState: StateFlow<ChallengeUiState> = combine(
         repository.challenge,
         repository.tasks,

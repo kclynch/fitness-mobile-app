@@ -87,7 +87,7 @@ fun HomeScreen(state: ChallengeUiState.Active, viewModel: ChallengeViewModel) {
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text("90 Day Challenge") },
+                    title = { Text("Daily Habits") },
                     actions = {
                         IconButton(onClick = { showMenu = true }) {
                             Icon(Icons.Filled.MoreVert, contentDescription = "More options")

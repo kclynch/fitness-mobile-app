@@ -45,13 +45,13 @@ fun CountdownCard(
                 verticalAlignment = Alignment.Bottom
             ) {
                 Text(
-                    text = "Day $todayDayNumber of $totalDays",
+                    text = if (isFinished) "Complete!" else "$daysRemaining days left",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
-                    text = if (isFinished) "Complete!" else "$daysRemaining days left",
+                    text = "Day $todayDayNumber of $totalDays",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )

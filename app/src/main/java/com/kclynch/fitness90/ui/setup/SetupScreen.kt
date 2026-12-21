@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.kclynch.fitness90.data.Goals2027
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -40,7 +41,7 @@ fun SetupScreen(onStartChallenge: (LocalDate) -> Unit) {
     var showDatePicker by remember { mutableStateOf(false) }
 
     val formatter = remember { DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy") }
-    val endDate = remember(startDate) { startDate.plusDays(89) }
+    val endDate = Goals2027.DEADLINE
 
     Column(
         modifier = Modifier
@@ -57,13 +58,14 @@ fun SetupScreen(onStartChallenge: (LocalDate) -> Unit) {
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "90 Day Fitness Challenge",
+            text = "Daily Habits",
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Pick your start date. We'll track your countdown and give you a daily checklist you can customize.",
+            text = "Pick a start date for tracking the daily habits that support your 2027 goals, " +
+                "through ${endDate.format(formatter)}.",
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -88,7 +90,7 @@ fun SetupScreen(onStartChallenge: (LocalDate) -> Unit) {
             onClick = { onStartChallenge(startDate) },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Start Challenge")
+            Text("Start Tracking")
         }
     }
 

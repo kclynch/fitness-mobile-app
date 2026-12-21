@@ -96,7 +96,7 @@ class ChallengeWidgetProvider : AppWidgetProvider() {
 
             val challenge = repository.challenge.first()
             if (challenge == null) {
-                views.setTextViewText(R.id.widget_day_text, "90 Day Challenge")
+                views.setTextViewText(R.id.widget_day_text, "2027 Goals")
                 views.setTextViewText(R.id.widget_subtitle_text, "Tap to set your start date")
                 ITEM_VIEW_IDS.forEach { views.setViewVisibility(it, View.GONE) }
                 views.setViewVisibility(R.id.widget_more_text, View.GONE)
@@ -104,11 +104,11 @@ class ChallengeWidgetProvider : AppWidgetProvider() {
             }
 
             val status = ChallengeDates.status(challenge)
-            views.setTextViewText(R.id.widget_day_text, "Day ${status.todayDayNumber} of ${challenge.totalDays}")
             views.setTextViewText(
-                R.id.widget_subtitle_text,
-                if (status.isFinished) "Challenge complete!" else "${status.daysRemaining} days left"
+                R.id.widget_day_text,
+                if (status.isFinished) "2027 Goals complete!" else "${status.daysRemaining} days left in 2027"
             )
+            views.setTextViewText(R.id.widget_subtitle_text, "Day ${status.todayDayNumber} of ${challenge.totalDays}")
 
             val tasks = repository.tasks.first()
             val checks = repository.checksForDay(status.todayDayNumber).first()

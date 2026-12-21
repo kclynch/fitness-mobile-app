@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -19,17 +21,19 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kclynch.fitness90.data.Goals2027
+import com.kclynch.fitness90.ui.components.IfThenPlanCard
 import com.kclynch.fitness90.ui.components.LogWeightDialog
 import com.kclynch.fitness90.ui.components.WeightLineChart
 import java.time.Instant
@@ -56,9 +60,25 @@ fun WeightScreen(viewModel: WeightViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        Text("Weight Tracking", style = MaterialTheme.typography.titleLarge)
+        Text("Weight", style = MaterialTheme.typography.titleLarge)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "Goal: under ${Goals2027.WEIGHT_TARGET_LBS.toInt()} lbs by " +
+                Goals2027.DEADLINE.format(dateFormatter),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        state.allEntries.lastOrNull()?.let { latest ->
+            val toGo = latest.weightLbs - Goals2027.WEIGHT_TARGET_LBS
+            Text(
+                text = if (toGo <= 0f) "Goal reached!" else "%.1f lbs to go".format(toGo),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -157,10 +177,30 @@ fun WeightScreen(viewModel: WeightViewModel) {
             rangeEnd = state.rangeEnd,
             dayCategoryInRange = state.dayCategoryInRange,
             showDayQuality = showDayQuality,
+            targetWeight = Goals2027.WEIGHT_TARGET_LBS,
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .height(260.dp)
         )
+
+        if (state.milestones.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text("Quarterly checkpoints", style = MaterialTheme.typography.titleSmall)
+            Spacer(modifier = Modifier.height(4.dp))
+            state.milestones.forEach { milestone ->
+                Text(
+                    text = "${milestone.label}: %.1f lbs".format(milestone.targetValue),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        IfThenPlanCard(plan = state.ifThenPlan, onSave = viewModel::setIfThenPlan)
+
+        Spacer(modifier = Modifier.height(80.dp))
     }
 
     if (showLogDialog) {

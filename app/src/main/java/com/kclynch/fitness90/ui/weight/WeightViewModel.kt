@@ -9,10 +9,13 @@ import com.kclynch.fitness90.data.AppDatabase
 import com.kclynch.fitness90.data.ChallengeDates
 import com.kclynch.fitness90.data.ChallengeRepository
 import com.kclynch.fitness90.data.DayCompletionCategory
+import com.kclynch.fitness90.data.Goals2027
+import com.kclynch.fitness90.data.QuarterMilestone
 import com.kclynch.fitness90.data.WeightDatabase
 import com.kclynch.fitness90.data.WeightEntry
 import com.kclynch.fitness90.data.WeightRepository
 import com.kclynch.fitness90.data.completionCategory
+import com.kclynch.fitness90.data.quarterlyMilestones
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,7 +31,9 @@ data class WeightUiState(
     val rangeEnd: LocalDate = LocalDate.now(),
     val entriesInRange: List<WeightEntry> = emptyList(),
     val weightChangeInRange: Float? = null,
-    val dayCategoryInRange: Map<LocalDate, DayCompletionCategory> = emptyMap()
+    val dayCategoryInRange: Map<LocalDate, DayCompletionCategory> = emptyMap(),
+    val milestones: List<QuarterMilestone> = emptyList(),
+    val ifThenPlan: String = ""
 )
 
 class WeightViewModel(application: Application) : AndroidViewModel(application) {
@@ -58,6 +63,8 @@ class WeightViewModel(application: Application) : AndroidViewModel(application) 
         LocalDate.ofEpochDay(prefs.getLong(KEY_RANGE_END, LocalDate.now().toEpochDay()))
     )
 
+    private val ifThenPlan = MutableStateFlow(prefs.getString(KEY_IF_THEN_PLAN, "") ?: "")
+
     private val dayCategoryByDate: Flow<Map<LocalDate, DayCompletionCategory>> = combine(
         challengeRepository.challenge,
         challengeRepository.tasks,
@@ -80,8 +87,9 @@ class WeightViewModel(application: Application) : AndroidViewModel(application) 
         repository.allEntries,
         rangeStart,
         rangeEnd,
-        dayCategoryByDate
-    ) { entries, start, end, categoryByDate ->
+        dayCategoryByDate,
+        ifThenPlan
+    ) { entries, start, end, categoryByDate, plan ->
         val sorted = entries.sortedBy { it.epochDay }
         val inRange = sorted.filter {
             val date = LocalDate.ofEpochDay(it.epochDay)
@@ -89,6 +97,14 @@ class WeightViewModel(application: Application) : AndroidViewModel(application) 
         }
         val change = if (inRange.size >= 2) inRange.last().weightLbs - inRange.first().weightLbs else null
         val categoriesInRange = categoryByDate.filterKeys { !it.isBefore(start) && !it.isAfter(end) }
+        val milestones = sorted.firstOrNull()?.let { first ->
+            quarterlyMilestones(
+                LocalDate.ofEpochDay(first.epochDay),
+                first.weightLbs,
+                Goals2027.DEADLINE,
+                Goals2027.WEIGHT_TARGET_LBS
+            )
+        }.orEmpty()
 
         WeightUiState(
             allEntries = sorted,
@@ -96,7 +112,9 @@ class WeightViewModel(application: Application) : AndroidViewModel(application) 
             rangeEnd = end,
             entriesInRange = inRange,
             weightChangeInRange = change,
-            dayCategoryInRange = categoriesInRange
+            dayCategoryInRange = categoriesInRange,
+            milestones = milestones,
+            ifThenPlan = plan
         )
     }.stateIn(
         viewModelScope,
@@ -128,8 +146,14 @@ class WeightViewModel(application: Application) : AndroidViewModel(application) 
             .apply()
     }
 
+    fun setIfThenPlan(plan: String) {
+        ifThenPlan.value = plan
+        prefs.edit().putString(KEY_IF_THEN_PLAN, plan).apply()
+    }
+
     private companion object {
         const val KEY_RANGE_START = "range_start_epoch_day"
         const val KEY_RANGE_END = "range_end_epoch_day"
+        const val KEY_IF_THEN_PLAN = "if_then_plan"
     }
 }

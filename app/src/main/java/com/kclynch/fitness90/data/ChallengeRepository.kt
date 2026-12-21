@@ -3,6 +3,7 @@ package com.kclynch.fitness90.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 class ChallengeRepository(private val db: AppDatabase) {
 
@@ -13,7 +14,7 @@ class ChallengeRepository(private val db: AppDatabase) {
     fun checksForDay(dayNumber: Int): Flow<List<DayCheck>> =
         db.dayCheckDao().observeChecksForDay(dayNumber)
 
-    suspend fun startChallenge(startDate: LocalDate, totalDays: Int = 90) {
+    suspend fun startChallenge(startDate: LocalDate, totalDays: Int = totalDaysThrough2027(startDate)) {
         db.challengeDao().upsert(Challenge(startEpochDay = startDate.toEpochDay(), totalDays = totalDays))
         if (db.taskDao().observeTasks().first().isEmpty()) {
             DEFAULT_TASKS.forEachIndexed { index, title ->
@@ -23,11 +24,28 @@ class ChallengeRepository(private val db: AppDatabase) {
     }
 
     suspend fun updateStartDate(startDate: LocalDate) {
-        val current = db.challengeDao().observeChallenge().first()
         db.challengeDao().upsert(
-            Challenge(startEpochDay = startDate.toEpochDay(), totalDays = current?.totalDays ?: 90)
+            Challenge(startEpochDay = startDate.toEpochDay(), totalDays = totalDaysThrough2027(startDate))
         )
     }
+
+    /**
+     * Habit tracking originally ran for a fixed 90-day challenge; it's now
+     * meant to run through the end of 2027. Rather than migrate or discard
+     * an already-started challenge's history, this just corrects its stored
+     * totalDays in place the next time it's loaded, preserving every
+     * existing day's check-in data.
+     */
+    suspend fun ensureTotalDaysMatchesDeadline() {
+        val current = db.challengeDao().observeChallenge().first() ?: return
+        val correctTotalDays = totalDaysThrough2027(LocalDate.ofEpochDay(current.startEpochDay))
+        if (current.totalDays != correctTotalDays) {
+            db.challengeDao().upsert(current.copy(totalDays = correctTotalDays))
+        }
+    }
+
+    private fun totalDaysThrough2027(startDate: LocalDate): Int =
+        (ChronoUnit.DAYS.between(startDate, Goals2027.DEADLINE).toInt() + 1).coerceAtLeast(1)
 
     suspend fun addTask(title: String) {
         val trimmed = title.trim()

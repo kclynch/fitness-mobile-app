@@ -1,0 +1,138 @@
+package com.kclynch.fitness90.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+
+/**
+ * A small line chart (value vs. date) with a dashed horizontal target line,
+ * shared by the Lifts and Golf screens. Deliberately a separate component
+ * from WeightLineChart rather than a refactor of it, to avoid any risk of
+ * regressing the weight graph.
+ */
+@Composable
+fun SimpleTargetLineChart(
+    points: List<Pair<LocalDate, Float>>,
+    targetValue: Float,
+    modifier: Modifier = Modifier,
+    valueFormatter: (Float) -> String = { "%.0f".format(it) }
+) {
+    val lineColor = MaterialTheme.colorScheme.primary
+    val targetColor = MaterialTheme.colorScheme.tertiary
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+
+    if (points.isEmpty()) {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            Text(
+                text = "Log your first entry to see a graph.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+        return
+    }
+
+    val rangeStart = points.first().first
+    val rangeEnd = points.last().first
+    val totalDaySpan = ChronoUnit.DAYS.between(rangeStart, rangeEnd).toFloat().let { if (it < 1f) 1f else it }
+
+    val minValue = points.minOf { it.second }.coerceAtMost(targetValue)
+    val maxValue = points.maxOf { it.second }.coerceAtLeast(targetValue)
+    val valueSpan = (maxValue - minValue).let { if (it < 1f) 1f else it }
+    val dateFormatter = DateTimeFormatter.ofPattern("MMM d")
+
+    Column(modifier = modifier) {
+        Text(
+            text = valueFormatter(maxValue),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) {
+            val gridYs = listOf(0f, 0.5f, 1f).map { size.height * (1f - it) }
+            gridYs.forEach { y ->
+                drawLine(
+                    color = gridColor,
+                    start = Offset(0f, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+
+            val yFor = { value: Float ->
+                val fraction = ((value - minValue) / valueSpan).coerceIn(0f, 1f)
+                size.height - fraction * size.height
+            }
+            val xFor = { date: LocalDate ->
+                val fraction = (ChronoUnit.DAYS.between(rangeStart, date).toFloat() / totalDaySpan).coerceIn(0f, 1f)
+                fraction * size.width
+            }
+
+            val targetY = yFor(targetValue)
+            drawLine(
+                color = targetColor,
+                start = Offset(0f, targetY),
+                end = Offset(size.width, targetY),
+                strokeWidth = 2.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
+            )
+
+            val offsets = points.map { (date, value) -> Offset(x = xFor(date), y = yFor(value)) }
+
+            for (i in 0 until offsets.size - 1) {
+                drawLine(
+                    color = lineColor,
+                    start = offsets[i],
+                    end = offsets[i + 1],
+                    strokeWidth = 3.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+            offsets.forEach { point ->
+                drawCircle(color = lineColor, radius = 4.dp.toPx(), center = point)
+            }
+        }
+        Text(
+            text = valueFormatter(minValue),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                text = rangeStart.format(dateFormatter),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "Target: ${valueFormatter(targetValue)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = targetColor
+            )
+            Text(
+                text = rangeEnd.format(dateFormatter),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
