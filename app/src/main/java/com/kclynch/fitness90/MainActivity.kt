@@ -35,6 +35,10 @@ import com.kclynch.fitness90.ui.powerlifting.PowerliftingScreen
 import com.kclynch.fitness90.ui.powerlifting.PowerliftingViewModel
 import com.kclynch.fitness90.ui.setup.SetupScreen
 import com.kclynch.fitness90.ui.theme.Fitness90Theme
+import com.kclynch.fitness90.ui.theme.GoalAccentTheme
+import com.kclynch.fitness90.ui.theme.GolfAccent
+import com.kclynch.fitness90.ui.theme.LiftsAccent
+import com.kclynch.fitness90.ui.theme.WeightAccent
 import com.kclynch.fitness90.ui.weight.WeightScreen
 import com.kclynch.fitness90.ui.weight.WeightViewModel
 
@@ -125,13 +129,19 @@ fun Fitness90App(
                             onNavigateToPowerlifting = { selectedTab = AppTab.Lifts },
                             onNavigateToGolf = { selectedTab = AppTab.Golf }
                         )
-                        AppTab.Weight -> WeightScreen(
-                            viewModel = weightViewModel,
-                            challengeState = current,
-                            challengeViewModel = challengeViewModel
-                        )
-                        AppTab.Lifts -> PowerliftingScreen(viewModel = powerliftingViewModel)
-                        AppTab.Golf -> GolfScreen(viewModel = golfViewModel)
+                        AppTab.Weight -> GoalAccentTheme(WeightAccent) {
+                            WeightScreen(
+                                viewModel = weightViewModel,
+                                challengeState = current,
+                                challengeViewModel = challengeViewModel
+                            )
+                        }
+                        AppTab.Lifts -> GoalAccentTheme(LiftsAccent) {
+                            PowerliftingScreen(viewModel = powerliftingViewModel)
+                        }
+                        AppTab.Golf -> GoalAccentTheme(GolfAccent) {
+                            GolfScreen(viewModel = golfViewModel)
+                        }
                     }
                 }
             }

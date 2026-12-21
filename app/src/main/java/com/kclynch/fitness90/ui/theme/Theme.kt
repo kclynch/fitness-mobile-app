@@ -16,27 +16,43 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val Green80 = Color(0xFF9CD67D)
-private val Green40 = Color(0xFF2E7D32)
-private val GreenGrey40 = Color(0xFF52634F)
-private val Orange40 = Color(0xFFB35A1F)
+private val Teal = Color(0xFF0F766E)
+private val TealDark = Color(0xFF6FD3C7)
+private val Amber = Color(0xFFF59E0B)
+private val AmberDark = Color(0xFFFFC978)
+private val SlateGray = Color(0xFF4B5563)
+private val SlateGrayDark = Color(0xFFC3CAD3)
+private val AppBackgroundLight = Color(0xFFF7FAF9)
+private val AppBackgroundDark = Color(0xFF14201E)
+
+/** Per-goal accent colors, matching the approved designs — each goal tab's
+ * primary CTAs and charts use its own accent rather than the app-wide teal. */
+val WeightAccent = Color(0xFF2563EB)
+val LiftsAccent = Color(0xFFD97706)
+val GolfAccent = Color(0xFF16A34A)
 
 private val LightColors = lightColorScheme(
-    primary = Green40,
-    secondary = GreenGrey40,
-    tertiary = Orange40
+    primary = Teal,
+    secondary = SlateGray,
+    tertiary = Amber,
+    background = AppBackgroundLight,
+    surface = Color.White
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Green80,
-    secondary = Color(0xFFB9CCB4),
-    tertiary = Color(0xFFE0A57C)
+    primary = TealDark,
+    secondary = SlateGrayDark,
+    tertiary = AmberDark,
+    background = AppBackgroundDark,
+    surface = Color(0xFF1C2A27)
 )
 
 @Composable
 fun Fitness90Theme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    // Off by default: Material You's wallpaper-derived palette otherwise
+    // overrides the app's own brand colors entirely on Android 12+.
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -60,6 +76,21 @@ fun Fitness90Theme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
+        content = content
+    )
+}
+
+/**
+ * Swaps just [accent] in for the current primary color, keeping everything
+ * else (background, surface, tertiary target-line color, etc.) from the
+ * surrounding theme. Used to give each goal tab its own CTA/chart accent —
+ * blue for Weight, amber for Lifts, green for Golf — over the app-wide teal.
+ */
+@Composable
+fun GoalAccentTheme(accent: Color, content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme.copy(primary = accent, onPrimary = Color.White),
+        typography = MaterialTheme.typography,
         content = content
     )
 }
