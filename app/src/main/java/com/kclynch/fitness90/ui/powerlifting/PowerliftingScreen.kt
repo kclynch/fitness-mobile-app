@@ -16,6 +16,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -32,6 +33,7 @@ import com.kclynch.fitness90.data.Lift
 import com.kclynch.fitness90.data.WorkoutSetEntry
 import com.kclynch.fitness90.ui.components.IfThenPlanCard
 import com.kclynch.fitness90.ui.components.LogLiftDialog
+import com.kclynch.fitness90.ui.components.LogProteinDialog
 import com.kclynch.fitness90.ui.components.LogWorkoutDialog
 import com.kclynch.fitness90.ui.components.SimpleTargetLineChart
 import java.time.LocalDate
@@ -43,6 +45,8 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
     var showLogDialog by remember { mutableStateOf(false) }
     var logDialogLift by remember { mutableStateOf(Lift.SQUAT) }
     var showLogWorkoutDialog by remember { mutableStateOf(false) }
+    var showLogProteinDialog by remember { mutableStateOf(false) }
+    var showProteinOnGraph by remember { mutableStateOf(false) }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
 
     Column(
@@ -92,12 +96,37 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedButton(
+            onClick = { showLogProteinDialog = true },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Log Protein")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Show protein on graph", style = MaterialTheme.typography.bodyMedium)
+            Switch(checked = showProteinOnGraph, onCheckedChange = { showProteinOnGraph = it })
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         SimpleTargetLineChart(
             points = state.totalOverTime,
             targetValue = Goals2027.POWERLIFTING_TOTAL_TARGET_LBS,
             valueFormatter = { "${it.toInt()}" },
+            primaryLabel = if (showProteinOnGraph) "Total lbs" else null,
+            secondarySeries = if (showProteinOnGraph) state.proteinOverTime else emptyList(),
+            secondaryTargetValue = Goals2027.DAILY_PROTEIN_TARGET_G.toFloat(),
+            secondaryLabel = "Protein (target ${Goals2027.DAILY_PROTEIN_TARGET_G}g)",
+            secondaryValueFormatter = { "${it.toInt()}g" },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(220.dp)
@@ -169,6 +198,21 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
             onConfirm = { exerciseName, date, weight, reps ->
                 viewModel.logWorkoutSet(exerciseName, date, weight, reps)
                 showLogWorkoutDialog = false
+            }
+        )
+    }
+
+    if (showLogProteinDialog) {
+        val proteinByDate = remember(state.proteinEntries) {
+            state.proteinEntries.associateBy { LocalDate.ofEpochDay(it.epochDay) }
+        }
+        LogProteinDialog(
+            initialDate = LocalDate.now(),
+            existingProteinLookup = { date -> proteinByDate[date]?.grams },
+            onDismiss = { showLogProteinDialog = false },
+            onConfirm = { date, grams ->
+                viewModel.logProtein(date, grams)
+                showLogProteinDialog = false
             }
         )
     }

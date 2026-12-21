@@ -9,10 +9,10 @@ import com.kclynch.fitness90.data.Goals2027
 import com.kclynch.fitness90.data.Lift
 import com.kclynch.fitness90.data.PowerliftingDatabase
 import com.kclynch.fitness90.data.PowerliftingRepository
+import com.kclynch.fitness90.data.ProteinEntry
 import com.kclynch.fitness90.data.QuarterMilestone
 import com.kclynch.fitness90.data.WorkoutSetEntry
 import com.kclynch.fitness90.data.quarterlyMilestones
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +28,9 @@ data class PowerliftingUiState(
     val milestones: List<QuarterMilestone> = emptyList(),
     val ifThenPlan: String = "",
     val workoutSets: List<WorkoutSetEntry> = emptyList(),
-    val exerciseSuggestions: List<String> = WorkoutSetEntry.COMMON_EXERCISES
+    val exerciseSuggestions: List<String> = WorkoutSetEntry.COMMON_EXERCISES,
+    val proteinEntries: List<ProteinEntry> = emptyList(),
+    val proteinOverTime: List<Pair<LocalDate, Float>> = emptyList()
 )
 
 class PowerliftingViewModel(application: Application) : AndroidViewModel(application) {
@@ -48,8 +50,9 @@ class PowerliftingViewModel(application: Application) : AndroidViewModel(applica
         repository.allEntries,
         ifThenPlan,
         repository.allWorkoutSets,
-        repository.loggedExerciseNames
-    ) { entries, plan, workoutSets, loggedNames ->
+        repository.loggedExerciseNames,
+        repository.allProteinEntries
+    ) { entries, plan, workoutSets, loggedNames, proteinEntries ->
         val sorted = entries.sortedBy { it.epochDay }
 
         val bestByLift = mutableMapOf<Lift, Float>()
@@ -68,6 +71,9 @@ class PowerliftingViewModel(application: Application) : AndroidViewModel(applica
 
         val suggestions = (WorkoutSetEntry.COMMON_EXERCISES + loggedNames).distinct()
 
+        val sortedProtein = proteinEntries.sortedBy { it.epochDay }
+        val proteinOverTime = sortedProtein.map { LocalDate.ofEpochDay(it.epochDay) to it.grams.toFloat() }
+
         PowerliftingUiState(
             bestByLift = bestByLift,
             total = bestByLift.values.sum(),
@@ -75,7 +81,9 @@ class PowerliftingViewModel(application: Application) : AndroidViewModel(applica
             milestones = milestones,
             ifThenPlan = plan,
             workoutSets = workoutSets,
-            exerciseSuggestions = suggestions
+            exerciseSuggestions = suggestions,
+            proteinEntries = sortedProtein,
+            proteinOverTime = proteinOverTime
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PowerliftingUiState())
 
@@ -85,6 +93,10 @@ class PowerliftingViewModel(application: Application) : AndroidViewModel(applica
 
     fun logWorkoutSet(exerciseName: String, date: LocalDate, weightLbs: Float, reps: Int) {
         viewModelScope.launch { repository.logWorkoutSet(exerciseName, date, weightLbs, reps) }
+    }
+
+    fun logProtein(date: LocalDate, grams: Int) {
+        viewModelScope.launch { repository.logProtein(date, grams) }
     }
 
     fun setIfThenPlan(plan: String) {

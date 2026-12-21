@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import com.kclynch.fitness90.data.ChecklistTask
 import com.kclynch.fitness90.ui.components.ChecklistItemRow
 import com.kclynch.fitness90.ui.components.ConfirmDeleteDialog
-import com.kclynch.fitness90.ui.components.DayCategorySummary
 import com.kclynch.fitness90.ui.components.DayPickerRow
 import com.kclynch.fitness90.ui.components.TaskEditDialog
 import java.time.Instant
@@ -95,11 +94,6 @@ fun DailyHabitsSection(state: ChallengeUiState.Active, viewModel: ChallengeViewM
             dayProgress = state.dayProgress,
             onDaySelected = viewModel::selectDay
         )
-
-        if (state.categoryCounts.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(12.dp))
-            DayCategorySummary(counts = state.categoryCounts, modifier = Modifier.fillMaxWidth())
-        }
 
         Spacer(modifier = Modifier.height(12.dp))
 

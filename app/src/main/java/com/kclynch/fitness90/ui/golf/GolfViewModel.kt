@@ -27,7 +27,9 @@ data class GolfUiState(
     val ifThenPlan: String = "",
     val fairwayHitPercent: Float? = null,
     val greensInRegulationPercent: Float? = null,
-    val averagePutts: Float? = null
+    val averagePutts: Float? = null,
+    val currentHandicap: Float? = null,
+    val handicapOverTime: List<Pair<LocalDate, Float>> = emptyList()
 )
 
 class GolfViewModel(application: Application) : AndroidViewModel(application) {
@@ -41,14 +43,11 @@ class GolfViewModel(application: Application) : AndroidViewModel(application) {
 
     val uiState: StateFlow<GolfUiState> = combine(
         repository.allRounds,
-        ifThenPlan
-    ) { rounds, plan ->
+        ifThenPlan,
+        repository.allHandicapEntries
+    ) { rounds, plan, handicapEntries ->
         val sorted = rounds.sortedBy { it.epochDay }
         val scoreOverTime = sorted.map { LocalDate.ofEpochDay(it.epochDay) to it.score.toFloat() }
-
-        val milestones = scoreOverTime.firstOrNull()?.let { (firstDate, firstScore) ->
-            quarterlyMilestones(firstDate, firstScore, Goals2027.DEADLINE, Goals2027.GOLF_SCORE_TARGET.toFloat())
-        }.orEmpty()
 
         val fairwayRounds = sorted.filter { it.fairwaysHit != null && it.fairwaysTotal != null }
         val fairwayPercent = fairwayRounds.takeIf { it.isNotEmpty() }?.let { rounds ->
@@ -67,6 +66,21 @@ class GolfViewModel(application: Application) : AndroidViewModel(application) {
         val puttsRounds = sorted.mapNotNull { it.totalPutts }
         val averagePutts = puttsRounds.takeIf { it.isNotEmpty() }?.average()?.toFloat()
 
+        val sortedHandicap = handicapEntries.sortedBy { it.epochDay }
+        val handicapOverTime = sortedHandicap.map { LocalDate.ofEpochDay(it.epochDay) to it.handicap }
+
+        // Handicap milestones anchor off the first logged entry once there is
+        // one, same as every other goal's quarterly checkpoints — until then
+        // they fall back to today and the fixed 2027 starting handicap.
+        val (milestoneFromDate, milestoneFromValue) = handicapOverTime.firstOrNull()
+            ?: (LocalDate.now() to Goals2027.GOLF_HANDICAP_STARTING)
+        val milestones = quarterlyMilestones(
+            milestoneFromDate,
+            milestoneFromValue,
+            Goals2027.DEADLINE,
+            Goals2027.GOLF_HANDICAP_TARGET
+        )
+
         GolfUiState(
             bestScore = sorted.minOfOrNull { it.score },
             latestScore = sorted.lastOrNull()?.score,
@@ -76,7 +90,9 @@ class GolfViewModel(application: Application) : AndroidViewModel(application) {
             ifThenPlan = plan,
             fairwayHitPercent = fairwayPercent,
             greensInRegulationPercent = girPercent,
-            averagePutts = averagePutts
+            averagePutts = averagePutts,
+            currentHandicap = sortedHandicap.lastOrNull()?.handicap,
+            handicapOverTime = handicapOverTime
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GolfUiState())
 
@@ -92,6 +108,10 @@ class GolfViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.logRound(date, score, fairwaysHit, fairwaysTotal, girHit, girTotal, puttsPerHole)
         }
+    }
+
+    fun logHandicap(date: LocalDate, handicap: Float) {
+        viewModelScope.launch { repository.logHandicap(date, handicap) }
     }
 
     fun setIfThenPlan(plan: String) {

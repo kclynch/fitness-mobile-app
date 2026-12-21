@@ -2,6 +2,7 @@ package com.kclynch.fitness90.data
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
@@ -24,4 +25,16 @@ interface WorkoutSetDao {
 
     @Insert
     suspend fun insert(entry: WorkoutSetEntry)
+}
+
+@Dao
+interface ProteinDao {
+    @Query("SELECT * FROM protein_entries ORDER BY epochDay ASC")
+    fun observeAll(): Flow<List<ProteinEntry>>
+
+    @Query("SELECT * FROM protein_entries WHERE epochDay = :epochDay LIMIT 1")
+    suspend fun findByDate(epochDay: Long): ProteinEntry?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: ProteinEntry)
 }

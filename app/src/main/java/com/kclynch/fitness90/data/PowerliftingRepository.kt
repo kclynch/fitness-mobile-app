@@ -9,6 +9,14 @@ class PowerliftingRepository(private val db: PowerliftingDatabase) {
     val allEntries: Flow<List<PowerliftingEntry>> = db.powerliftingDao().observeAll()
     val allWorkoutSets: Flow<List<WorkoutSetEntry>> = db.workoutSetDao().observeAll()
     val loggedExerciseNames: Flow<List<String>> = db.workoutSetDao().observeExerciseNames()
+    val allProteinEntries: Flow<List<ProteinEntry>> = db.proteinDao().observeAll()
+
+    suspend fun logProtein(date: LocalDate, grams: Int) {
+        val existing = db.proteinDao().findByDate(date.toEpochDay())
+        db.proteinDao().upsert(
+            ProteinEntry(id = existing?.id ?: 0, epochDay = date.toEpochDay(), grams = grams)
+        )
+    }
 
     suspend fun logLift(lift: Lift, date: LocalDate, weightLbs: Float) {
         db.powerliftingDao().insert(

@@ -15,17 +15,37 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * [WorkoutSetEntry] was added later as a second table in this same
  * database (general workout history belongs with the lifting goal). That
  * migration only adds a table, so it carries no risk to logged PRs.
+ *
+ * [ProteinEntry] was added later still (version 2 -> 3), same pattern as
+ * [WeightDatabase]'s [CalorieEntry] addition — protein is a second daily
+ * metric supporting the lifting goal.
  */
-@Database(entities = [PowerliftingEntry::class, WorkoutSetEntry::class], version = 2, exportSchema = false)
+@Database(
+    entities = [PowerliftingEntry::class, WorkoutSetEntry::class, ProteinEntry::class],
+    version = 3,
+    exportSchema = false
+)
 abstract class PowerliftingDatabase : RoomDatabase() {
     abstract fun powerliftingDao(): PowerliftingDao
     abstract fun workoutSetDao(): WorkoutSetDao
+    abstract fun proteinDao(): ProteinDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `workout_sets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `exerciseName` TEXT NOT NULL, `epochDay` INTEGER NOT NULL, `weightLbs` REAL NOT NULL, `reps` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `protein_entries` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochDay` INTEGER NOT NULL, `grams` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_protein_entries_epochDay` ON `protein_entries` (`epochDay`)"
                 )
             }
         }
@@ -39,7 +59,7 @@ abstract class PowerliftingDatabase : RoomDatabase() {
                     context.applicationContext,
                     PowerliftingDatabase::class.java,
                     "powerlifting.db"
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
             }
         }
     }

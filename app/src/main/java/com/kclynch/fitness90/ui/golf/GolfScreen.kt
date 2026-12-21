@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,13 +26,16 @@ import androidx.compose.ui.unit.dp
 import com.kclynch.fitness90.data.Goals2027
 import com.kclynch.fitness90.ui.components.IfThenPlanCard
 import com.kclynch.fitness90.ui.components.LogGolfRoundDialog
+import com.kclynch.fitness90.ui.components.LogHandicapDialog
 import com.kclynch.fitness90.ui.components.SimpleTargetLineChart
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable
 fun GolfScreen(viewModel: GolfViewModel) {
     val state by viewModel.uiState.collectAsState()
-    var showLogDialog by remember { mutableStateOf(false) }
+    var showLogRoundDialog by remember { mutableStateOf(false) }
+    var showLogHandicapDialog by remember { mutableStateOf(false) }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
 
     Column(
@@ -43,7 +47,52 @@ fun GolfScreen(viewModel: GolfViewModel) {
         Text("Golf", style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "Goal: shoot ${Goals2027.GOLF_SCORE_TARGET} by ${Goals2027.DEADLINE.format(dateFormatter)}",
+            text = "Goal: ${"%.1f".format(Goals2027.GOLF_HANDICAP_TARGET)} handicap by " +
+                Goals2027.DEADLINE.format(dateFormatter),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        val currentHandicap = state.currentHandicap ?: Goals2027.GOLF_HANDICAP_STARTING
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(
+                    text = "%.1f".format(currentHandicap),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Handicap",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            state.bestScore?.let {
+                Column {
+                    Text(
+                        text = it.toString(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Best round logged",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        val toGo = (currentHandicap - Goals2027.GOLF_HANDICAP_TARGET).coerceAtLeast(0f)
+        Text(
+            text = if (toGo <= 0f) "Goal reached!" else "%.1f to go".format(toGo),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -52,37 +101,15 @@ fun GolfScreen(viewModel: GolfViewModel) {
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column {
-                Text(
-                    text = state.bestScore?.toString() ?: "—",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Best round" + if (state.roundsPlayed > 0) " (${state.roundsPlayed} played)" else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Button(onClick = { showLogDialog = true }) {
+            Button(onClick = { showLogRoundDialog = true }, modifier = Modifier.weight(1f)) {
                 Text("Log a Round")
             }
+            OutlinedButton(onClick = { showLogHandicapDialog = true }, modifier = Modifier.weight(1f)) {
+                Text("Log Handicap")
+            }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        val toGo = state.bestScore?.let { it - Goals2027.GOLF_SCORE_TARGET }
-        Text(
-            text = when {
-                toGo == null -> "Log a round to start tracking."
-                toGo <= 0 -> "Goal reached!"
-                else -> "$toGo strokes to go"
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
 
         if (state.fairwayHitPercent != null || state.greensInRegulationPercent != null || state.averagePutts != null) {
             Spacer(modifier = Modifier.height(16.dp))
@@ -99,9 +126,9 @@ fun GolfScreen(viewModel: GolfViewModel) {
         Spacer(modifier = Modifier.height(16.dp))
 
         SimpleTargetLineChart(
-            points = state.scoreOverTime,
-            targetValue = Goals2027.GOLF_SCORE_TARGET.toFloat(),
-            valueFormatter = { "${it.toInt()}" },
+            points = state.handicapOverTime,
+            targetValue = Goals2027.GOLF_HANDICAP_TARGET,
+            valueFormatter = { "%.1f".format(it) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(220.dp)
@@ -113,7 +140,7 @@ fun GolfScreen(viewModel: GolfViewModel) {
             Spacer(modifier = Modifier.height(4.dp))
             state.milestones.forEach { milestone ->
                 Text(
-                    text = "${milestone.label}: ${milestone.targetValue.toInt()}",
+                    text = "${milestone.label}: %.1f".format(milestone.targetValue),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -127,12 +154,27 @@ fun GolfScreen(viewModel: GolfViewModel) {
         Spacer(modifier = Modifier.height(80.dp))
     }
 
-    if (showLogDialog) {
+    if (showLogRoundDialog) {
         LogGolfRoundDialog(
-            onDismiss = { showLogDialog = false },
+            onDismiss = { showLogRoundDialog = false },
             onConfirm = { date, score, fairwaysHit, fairwaysTotal, girHit, girTotal, puttsPerHole ->
                 viewModel.logRound(date, score, fairwaysHit, fairwaysTotal, girHit, girTotal, puttsPerHole)
-                showLogDialog = false
+                showLogRoundDialog = false
+            }
+        )
+    }
+
+    if (showLogHandicapDialog) {
+        val handicapByDate = remember(state.handicapOverTime) {
+            state.handicapOverTime.associate { (date, value) -> date to value }
+        }
+        LogHandicapDialog(
+            initialDate = LocalDate.now(),
+            existingHandicapLookup = { date -> handicapByDate[date] },
+            onDismiss = { showLogHandicapDialog = false },
+            onConfirm = { date, handicap ->
+                viewModel.logHandicap(date, handicap)
+                showLogHandicapDialog = false
             }
         )
     }

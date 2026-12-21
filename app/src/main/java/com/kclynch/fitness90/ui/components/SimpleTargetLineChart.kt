@@ -1,17 +1,21 @@
 package com.kclynch.fitness90.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextAlign
@@ -25,17 +29,29 @@ import java.time.temporal.ChronoUnit
  * shared by the Lifts and Golf screens. Deliberately a separate component
  * from WeightLineChart rather than a refactor of it, to avoid any risk of
  * regressing the weight graph.
+ *
+ * The optional secondary series (used by Lifts for protein) gets its own
+ * independent y-scale, same approach as the calories overlay on
+ * [WeightLineChart] — it's plotted against its own min/max rather than the
+ * primary series', since the two metrics are rarely on comparable scales.
  */
 @Composable
 fun SimpleTargetLineChart(
     points: List<Pair<LocalDate, Float>>,
     targetValue: Float,
     modifier: Modifier = Modifier,
-    valueFormatter: (Float) -> String = { "%.0f".format(it) }
+    valueFormatter: (Float) -> String = { "%.0f".format(it) },
+    primaryLabel: String? = null,
+    secondarySeries: List<Pair<LocalDate, Float>> = emptyList(),
+    secondaryTargetValue: Float? = null,
+    secondaryLabel: String? = null,
+    secondaryColor: Color = Color(0xFF7C3AED),
+    secondaryValueFormatter: (Float) -> String = { "%.0f".format(it) }
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
     val targetColor = MaterialTheme.colorScheme.tertiary
     val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val showSecondary = secondarySeries.isNotEmpty()
 
     if (points.isEmpty()) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -79,13 +95,13 @@ fun SimpleTargetLineChart(
                 )
             }
 
-            val yFor = { value: Float ->
-                val fraction = ((value - minValue) / valueSpan).coerceIn(0f, 1f)
-                size.height - fraction * size.height
-            }
             val xFor = { date: LocalDate ->
                 val fraction = (ChronoUnit.DAYS.between(rangeStart, date).toFloat() / totalDaySpan).coerceIn(0f, 1f)
                 fraction * size.width
+            }
+            val yFor = { value: Float ->
+                val fraction = ((value - minValue) / valueSpan).coerceIn(0f, 1f)
+                size.height - fraction * size.height
             }
 
             val targetY = yFor(targetValue)
@@ -111,6 +127,46 @@ fun SimpleTargetLineChart(
             offsets.forEach { point ->
                 drawCircle(color = lineColor, radius = 4.dp.toPx(), center = point)
             }
+
+            if (showSecondary) {
+                val minSecondary = secondarySeries.minOf { it.second }
+                    .let { if (secondaryTargetValue != null) minOf(it, secondaryTargetValue) else it }
+                val maxSecondary = secondarySeries.maxOf { it.second }
+                    .let { if (secondaryTargetValue != null) maxOf(it, secondaryTargetValue) else it }
+                val secondarySpan = (maxSecondary - minSecondary).let { if (it < 1f) 1f else it }
+                val yForSecondary = { value: Float ->
+                    val fraction = ((value - minSecondary) / secondarySpan).coerceIn(0f, 1f)
+                    size.height - fraction * size.height
+                }
+
+                if (secondaryTargetValue != null) {
+                    val secondaryTargetY = yForSecondary(secondaryTargetValue)
+                    drawLine(
+                        color = secondaryColor,
+                        start = Offset(0f, secondaryTargetY),
+                        end = Offset(size.width, secondaryTargetY),
+                        strokeWidth = 2.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 8f), 0f)
+                    )
+                }
+
+                val secondaryOffsets = secondarySeries.map { (date, value) ->
+                    Offset(x = xFor(date), y = yForSecondary(value))
+                }
+                for (i in 0 until secondaryOffsets.size - 1) {
+                    drawLine(
+                        color = secondaryColor,
+                        start = secondaryOffsets[i],
+                        end = secondaryOffsets[i + 1],
+                        strokeWidth = 3.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f), 0f)
+                    )
+                }
+                secondaryOffsets.forEach { point ->
+                    drawCircle(color = secondaryColor, radius = 3.5.dp.toPx(), center = point)
+                }
+            }
         }
         Text(
             text = valueFormatter(minValue),
@@ -134,5 +190,23 @@ fun SimpleTargetLineChart(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        if (showSecondary && (primaryLabel != null || secondaryLabel != null)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                primaryLabel?.let { TargetChartLegendItem(it, lineColor) }
+                secondaryLabel?.let { TargetChartLegendItem(it, secondaryColor) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TargetChartLegendItem(label: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.size(8.dp).background(color, CircleShape))
+        Text(
+            text = " $label",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

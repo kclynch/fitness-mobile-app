@@ -89,47 +89,71 @@ fun GoalsDashboardScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        val currentWeight = weightState.allEntries.lastOrNull()?.weightLbs
+        val currentWeight = weightState.allEntries.lastOrNull()?.weightLbs ?: Goals2027.WEIGHT_STARTING_LBS
+        val weightLost = (Goals2027.WEIGHT_STARTING_LBS - currentWeight).coerceAtLeast(0f)
+        val weightTotalToLose = Goals2027.WEIGHT_STARTING_LBS - Goals2027.WEIGHT_TARGET_LBS
+        val weightToGo = (currentWeight - Goals2027.WEIGHT_TARGET_LBS).coerceAtLeast(0f)
         GoalSummaryCard(
             title = "Weight",
-            progressText = currentWeight?.let {
-                "%.1f / %.0f lbs".format(it, Goals2027.WEIGHT_TARGET_LBS)
-            } ?: "Not logged yet",
-            progress = currentWeight?.let {
-                if (it <= Goals2027.WEIGHT_TARGET_LBS) 1f else (Goals2027.WEIGHT_TARGET_LBS / it).coerceIn(0f, 1f)
-            } ?: 0f,
+            progressText = "%.0f lbs · %.0f of %.0f lbs lost".format(currentWeight, weightLost, weightTotalToLose),
+            captionText = "Started at %.0f lbs · %.0f lbs to go · by %s".format(
+                Goals2027.WEIGHT_STARTING_LBS, weightToGo, Goals2027.DEADLINE.format(dateFormatter)
+            ),
+            progress = (weightLost / weightTotalToLose).coerceIn(0f, 1f),
             onClick = onNavigateToWeight
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        val liftingTotal = powerliftingState.total
+        val liftingGained = (liftingTotal - Goals2027.POWERLIFTING_STARTING_TOTAL_LBS).coerceAtLeast(0f)
+        val liftingTotalToGain = Goals2027.POWERLIFTING_TOTAL_TARGET_LBS - Goals2027.POWERLIFTING_STARTING_TOTAL_LBS
+        val liftingToGo = (Goals2027.POWERLIFTING_TOTAL_TARGET_LBS - liftingTotal).coerceAtLeast(0f)
         GoalSummaryCard(
             title = "Powerlifting",
-            progressText = "${powerliftingState.total.toInt()} / ${Goals2027.POWERLIFTING_TOTAL_TARGET_LBS.toInt()} lbs",
-            progress = (powerliftingState.total / Goals2027.POWERLIFTING_TOTAL_TARGET_LBS).coerceIn(0f, 1f),
+            progressText = "%.0f lbs total · %.0f of %.0f lbs gained".format(liftingTotal, liftingGained, liftingTotalToGain),
+            captionText = "Starting from %.0f lbs · %.0f lbs to go · by %s".format(
+                Goals2027.POWERLIFTING_STARTING_TOTAL_LBS, liftingToGo, Goals2027.DEADLINE.format(dateFormatter)
+            ),
+            progress = (liftingGained / liftingTotalToGain).coerceIn(0f, 1f),
             onClick = onNavigateToPowerlifting
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        val currentHandicap = golfState.currentHandicap ?: Goals2027.GOLF_HANDICAP_STARTING
+        val handicapLowered = (Goals2027.GOLF_HANDICAP_STARTING - currentHandicap).coerceAtLeast(0f)
+        val handicapTotalToLower = Goals2027.GOLF_HANDICAP_STARTING - Goals2027.GOLF_HANDICAP_TARGET
+        val handicapToGo = (currentHandicap - Goals2027.GOLF_HANDICAP_TARGET).coerceAtLeast(0f)
         GoalSummaryCard(
             title = "Golf",
-            progressText = golfState.bestScore?.let {
-                "Best: $it (target ${Goals2027.GOLF_SCORE_TARGET})"
-            } ?: "Not logged yet",
-            progress = golfState.bestScore?.let {
-                if (it <= Goals2027.GOLF_SCORE_TARGET) 1f else (Goals2027.GOLF_SCORE_TARGET.toFloat() / it).coerceIn(0f, 1f)
-            } ?: 0f,
+            progressText = "%.1f handicap · %.1f of %.1f lowered".format(currentHandicap, handicapLowered, handicapTotalToLower),
+            captionText = "Starting from %.1f · %.1f to go · by %s".format(
+                Goals2027.GOLF_HANDICAP_STARTING, handicapToGo, Goals2027.DEADLINE.format(dateFormatter)
+            ),
+            progress = (handicapLowered / handicapTotalToLower).coerceIn(0f, 1f),
             onClick = onNavigateToGolf
         )
     }
 }
 
 @Composable
-private fun GoalSummaryCard(title: String, progressText: String, progress: Float, onClick: () -> Unit) {
+private fun GoalSummaryCard(title: String, progressText: String, captionText: String, progress: Float, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    text = "${(progress * 100).toInt()}%",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = progressText,
@@ -138,6 +162,12 @@ private fun GoalSummaryCard(title: String, progressText: String, progress: Float
             )
             Spacer(modifier = Modifier.height(8.dp))
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = captionText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

@@ -34,7 +34,9 @@ object DataExporter {
         val calorieEntries = weightRepo.allCalorieEntries.first().sortedBy { it.epochDay }
         val liftEntries = liftingRepo.allEntries.first().sortedBy { it.epochDay }
         val workoutSets = liftingRepo.allWorkoutSets.first().sortedBy { it.epochDay }
+        val proteinEntries = liftingRepo.allProteinEntries.first().sortedBy { it.epochDay }
         val golfRounds = golfRepo.allRounds.first().sortedBy { it.epochDay }
+        val handicapEntries = golfRepo.allHandicapEntries.first().sortedBy { it.epochDay }
 
         val sb = StringBuilder()
         sb.appendLine("2027 Goals \u2014 Data Export")
@@ -73,10 +75,22 @@ object DataExporter {
                     "${it.weightLbs.toInt()} lbs x ${it.reps}"
             )
         }
+        sb.appendLine("Protein logged (${proteinEntries.size}), daily target ${Goals2027.DAILY_PROTEIN_TARGET_G}g:")
+        if (proteinEntries.isEmpty()) sb.appendLine("  (none logged)")
+        proteinEntries.forEach {
+            sb.appendLine("  ${LocalDate.ofEpochDay(it.epochDay).format(dateFormatter)}: ${it.grams}g")
+        }
         sb.appendLine()
 
         sb.appendLine("== GOLF ==")
-        sb.appendLine("Goal: shoot ${Goals2027.GOLF_SCORE_TARGET} by ${Goals2027.DEADLINE.format(dateFormatter)}")
+        sb.appendLine(
+            "Goal: %.1f handicap by %s".format(Goals2027.GOLF_HANDICAP_TARGET, Goals2027.DEADLINE.format(dateFormatter))
+        )
+        sb.appendLine("Handicap log (${handicapEntries.size}):")
+        if (handicapEntries.isEmpty()) sb.appendLine("  (none logged)")
+        handicapEntries.forEach {
+            sb.appendLine("  ${LocalDate.ofEpochDay(it.epochDay).format(dateFormatter)}: %.1f".format(it.handicap))
+        }
         sb.appendLine("Rounds (${golfRounds.size}):")
         if (golfRounds.isEmpty()) sb.appendLine("  (none logged)")
         golfRounds.forEach { round ->
