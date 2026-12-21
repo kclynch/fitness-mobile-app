@@ -1,6 +1,9 @@
 package com.kclynch.fitness90.ui.goals
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,10 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -27,13 +34,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kclynch.fitness90.data.DataExporter
 import com.kclynch.fitness90.data.Goals2027
+import com.kclynch.fitness90.ui.components.AppCard
 import com.kclynch.fitness90.ui.golf.GolfViewModel
 import com.kclynch.fitness90.ui.powerlifting.PowerliftingViewModel
+import com.kclynch.fitness90.ui.theme.GolfAccent
+import com.kclynch.fitness90.ui.theme.LiftsAccent
+import com.kclynch.fitness90.ui.theme.ProgressTrackColor
+import com.kclynch.fitness90.ui.theme.WeightAccent
 import com.kclynch.fitness90.ui.weight.WeightViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -81,7 +96,7 @@ fun GoalsDashboardScreen(
                     DataExporter.exportAndShare(context)
                 }
             }) {
-                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Export My Data")
             }
@@ -95,6 +110,8 @@ fun GoalsDashboardScreen(
         val weightToGo = (currentWeight - Goals2027.WEIGHT_TARGET_LBS).coerceAtLeast(0f)
         GoalSummaryCard(
             title = "Weight",
+            icon = Icons.Filled.ArrowDownward,
+            accentColor = WeightAccent,
             progressText = "%.0f lbs · %.0f of %.0f lbs lost".format(currentWeight, weightLost, weightTotalToLose),
             captionText = "Started at %.0f lbs · %.0f lbs to go · by %s".format(
                 Goals2027.WEIGHT_STARTING_LBS, weightToGo, Goals2027.DEADLINE.format(dateFormatter)
@@ -111,6 +128,8 @@ fun GoalsDashboardScreen(
         val liftingToGo = (Goals2027.POWERLIFTING_TOTAL_TARGET_LBS - liftingTotal).coerceAtLeast(0f)
         GoalSummaryCard(
             title = "Powerlifting",
+            icon = Icons.Filled.FitnessCenter,
+            accentColor = LiftsAccent,
             progressText = "%.0f lbs total · %.0f of %.0f lbs gained".format(liftingTotal, liftingGained, liftingTotalToGain),
             captionText = "Starting from %.0f lbs · %.0f lbs to go · by %s".format(
                 Goals2027.POWERLIFTING_STARTING_TOTAL_LBS, liftingToGo, Goals2027.DEADLINE.format(dateFormatter)
@@ -127,6 +146,8 @@ fun GoalsDashboardScreen(
         val handicapToGo = (currentHandicap - Goals2027.GOLF_HANDICAP_TARGET).coerceAtLeast(0f)
         GoalSummaryCard(
             title = "Golf",
+            icon = Icons.Filled.Flag,
+            accentColor = GolfAccent,
             progressText = "%.1f handicap · %.1f of %.1f lowered".format(currentHandicap, handicapLowered, handicapTotalToLower),
             captionText = "Starting from %.1f · %.1f to go · by %s".format(
                 Goals2027.GOLF_HANDICAP_STARTING, handicapToGo, Goals2027.DEADLINE.format(dateFormatter)
@@ -138,20 +159,39 @@ fun GoalsDashboardScreen(
 }
 
 @Composable
-private fun GoalSummaryCard(title: String, progressText: String, captionText: String, progress: Float, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+private fun GoalSummaryCard(
+    title: String,
+    icon: ImageVector,
+    accentColor: Color,
+    progressText: String,
+    captionText: String,
+    progress: Float,
+    onClick: () -> Unit
+) {
+    AppCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .background(accentColor.copy(alpha = 0.12f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
                 Text(
                     text = "${(progress * 100).toInt()}%",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = accentColor
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
@@ -161,7 +201,16 @@ private fun GoalSummaryCard(title: String, progressText: String, captionText: St
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .background(ProgressTrackColor, RoundedCornerShape(4.dp)),
+                color = accentColor,
+                trackColor = Color.Transparent,
+                strokeCap = StrokeCap.Round
+            )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = captionText,

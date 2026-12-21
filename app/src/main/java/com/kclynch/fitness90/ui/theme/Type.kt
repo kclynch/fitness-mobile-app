@@ -1,30 +1,50 @@
 package com.kclynch.fitness90.ui.theme
 
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import com.kclynch.fitness90.R
 
-val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.1.sp
-    )
+/**
+ * [R.font.inter] is a single variable-weight TTF (matching the designs'
+ * Inter 400/500/600/700/800 weights), selected per instance via
+ * [FontVariation.Settings] rather than bundling five separate static files.
+ */
+private fun interWeight(weight: FontWeight) = Font(
+    resId = R.font.inter,
+    weight = weight,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight))
+)
+
+val Inter = FontFamily(
+    interWeight(FontWeight.Normal),
+    interWeight(FontWeight.Medium),
+    interWeight(FontWeight.SemiBold),
+    interWeight(FontWeight.Bold),
+    interWeight(FontWeight.ExtraBold)
+)
+
+// Keeps Material3's standard type scale (sizes, line heights, letter
+// spacing) and only swaps in Inter plus the designs' heavier display/title
+// weights, rather than hand-copying every numeric value.
+private val Baseline = Typography()
+
+val Typography = Baseline.copy(
+    displayLarge = Baseline.displayLarge.copy(fontFamily = Inter),
+    displayMedium = Baseline.displayMedium.copy(fontFamily = Inter),
+    displaySmall = Baseline.displaySmall.copy(fontFamily = Inter),
+    headlineLarge = Baseline.headlineLarge.copy(fontFamily = Inter, fontWeight = FontWeight.ExtraBold),
+    headlineMedium = Baseline.headlineMedium.copy(fontFamily = Inter, fontWeight = FontWeight.ExtraBold),
+    headlineSmall = Baseline.headlineSmall.copy(fontFamily = Inter, fontWeight = FontWeight.Bold),
+    titleLarge = Baseline.titleLarge.copy(fontFamily = Inter, fontWeight = FontWeight.ExtraBold),
+    titleMedium = Baseline.titleMedium.copy(fontFamily = Inter, fontWeight = FontWeight.Bold),
+    titleSmall = Baseline.titleSmall.copy(fontFamily = Inter, fontWeight = FontWeight.Bold),
+    bodyLarge = Baseline.bodyLarge.copy(fontFamily = Inter),
+    bodyMedium = Baseline.bodyMedium.copy(fontFamily = Inter),
+    bodySmall = Baseline.bodySmall.copy(fontFamily = Inter),
+    labelLarge = Baseline.labelLarge.copy(fontFamily = Inter, fontWeight = FontWeight.Bold),
+    labelMedium = Baseline.labelMedium.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
+    labelSmall = Baseline.labelSmall.copy(fontFamily = Inter)
 )

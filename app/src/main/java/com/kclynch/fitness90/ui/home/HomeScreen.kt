@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kclynch.fitness90.data.ChecklistTask
+import com.kclynch.fitness90.ui.components.AppCard
 import com.kclynch.fitness90.ui.components.ChecklistItemRow
 import com.kclynch.fitness90.ui.components.ConfirmDeleteDialog
 import com.kclynch.fitness90.ui.components.DayPickerRow
@@ -123,17 +124,19 @@ fun DailyHabitsSection(state: ChallengeUiState.Active, viewModel: ChallengeViewM
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            Column {
-                state.tasks.forEach { task ->
-                    ChecklistItemRow(
-                        task = task,
-                        isChecked = state.checkedTaskIds.contains(task.id),
-                        onCheckedChange = { checked ->
-                            viewModel.toggleTask(task.id, state.selectedDay, checked)
-                        },
-                        onEdit = { editingTask = task },
-                        onDelete = { deletingTask = task }
-                    )
+            AppCard(modifier = Modifier.fillMaxWidth()) {
+                Column {
+                    state.tasks.forEach { task ->
+                        ChecklistItemRow(
+                            task = task,
+                            isChecked = state.checkedTaskIds.contains(task.id),
+                            onCheckedChange = { checked ->
+                                viewModel.toggleTask(task.id, state.selectedDay, checked)
+                            },
+                            onEdit = { editingTask = task },
+                            onDelete = { deletingTask = task }
+                        )
+                    }
                 }
             }
         }

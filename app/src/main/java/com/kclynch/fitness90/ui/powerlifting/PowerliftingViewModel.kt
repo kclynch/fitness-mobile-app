@@ -57,12 +57,15 @@ class PowerliftingViewModel(application: Application) : AndroidViewModel(applica
 
         val bestByLift = mutableMapOf<Lift, Float>()
         val totalOverTime = mutableListOf<Pair<LocalDate, Float>>()
-        sorted.forEach { entry ->
-            val currentBest = bestByLift.getOrDefault(entry.lift, 0f)
-            if (entry.weightLbs > currentBest) {
-                bestByLift[entry.lift] = entry.weightLbs
+        sorted.groupBy { it.epochDay }.forEach { (epochDay, dayEntries) ->
+            dayEntries.forEach { entry ->
+                val currentBest = bestByLift.getOrDefault(entry.lift, 0f)
+                if (entry.weightLbs > currentBest) {
+                    bestByLift[entry.lift] = entry.weightLbs
+                }
             }
-            totalOverTime.add(LocalDate.ofEpochDay(entry.epochDay) to bestByLift.values.sum())
+            // One point per day — its end-of-day cumulative total — not one per logged set.
+            totalOverTime.add(LocalDate.ofEpochDay(epochDay) to bestByLift.values.sum())
         }
 
         val milestones = totalOverTime.firstOrNull()?.let { (firstDate, firstTotal) ->

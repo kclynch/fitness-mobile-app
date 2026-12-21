@@ -18,12 +18,26 @@ import androidx.core.view.WindowCompat
 
 private val Teal = Color(0xFF0F766E)
 private val TealDark = Color(0xFF6FD3C7)
+private val TealContainer = Color(0xFFCCEAE7)
+private val OnTealContainer = Color(0xFF003732)
 private val Amber = Color(0xFFF59E0B)
 private val AmberDark = Color(0xFFFFC978)
+private val AmberContainer = Color(0xFFFEF3C7)
+private val OnAmberContainer = Color(0xFF7C3E00)
 private val SlateGray = Color(0xFF4B5563)
 private val SlateGrayDark = Color(0xFFC3CAD3)
+private val SlateContainer = Color(0xFFE5E7EB)
+private val OnSlateContainer = Color(0xFF374151)
 private val AppBackgroundLight = Color(0xFFF7FAF9)
 private val AppBackgroundDark = Color(0xFF14201E)
+private val TextPrimary = Color(0xFF111827)
+private val TextSecondary = Color(0xFF6B7280)
+private val BorderGray = Color(0xFFE5E7EB)
+
+/** Fixed brand teal, independent of the current tab's accent — used where the
+ * design keeps teal regardless of context (e.g. the day-picker's "today" ring,
+ * same way the bottom nav's selected color never changes per tab). */
+val BrandTeal = Teal
 
 /** Per-goal accent colors, matching the approved designs — each goal tab's
  * primary CTAs and charts use its own accent rather than the app-wide teal. */
@@ -31,12 +45,34 @@ val WeightAccent = Color(0xFF2563EB)
 val LiftsAccent = Color(0xFFD97706)
 val GolfAccent = Color(0xFF16A34A)
 
+/** Neutral border/divider gray used by every bordered card in the designs. */
+val AppBorderColor = BorderGray
+
+/** Neutral track color behind every progress bar in the designs. */
+val ProgressTrackColor = BorderGray
+
 private val LightColors = lightColorScheme(
     primary = Teal,
+    onPrimary = Color.White,
+    primaryContainer = TealContainer,
+    onPrimaryContainer = OnTealContainer,
     secondary = SlateGray,
+    onSecondary = Color.White,
+    secondaryContainer = SlateContainer,
+    onSecondaryContainer = OnSlateContainer,
     tertiary = Amber,
+    onTertiary = Color.White,
+    tertiaryContainer = AmberContainer,
+    onTertiaryContainer = OnAmberContainer,
     background = AppBackgroundLight,
-    surface = Color.White
+    onBackground = TextPrimary,
+    surface = Color.White,
+    onSurface = TextPrimary,
+    surfaceVariant = SlateContainer,
+    onSurfaceVariant = TextSecondary,
+    outline = TextSecondary,
+    outlineVariant = BorderGray,
+    surfaceTint = Teal
 )
 
 private val DarkColors = darkColorScheme(
@@ -44,7 +80,8 @@ private val DarkColors = darkColorScheme(
     secondary = SlateGrayDark,
     tertiary = AmberDark,
     background = AppBackgroundDark,
-    surface = Color(0xFF1C2A27)
+    surface = Color(0xFF1C2A27),
+    surfaceTint = TealDark
 )
 
 @Composable

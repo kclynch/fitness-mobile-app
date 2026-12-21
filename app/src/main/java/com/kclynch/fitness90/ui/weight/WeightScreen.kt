@@ -12,13 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +35,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kclynch.fitness90.data.Goals2027
+import com.kclynch.fitness90.ui.components.AppCard
+import com.kclynch.fitness90.ui.components.AppFilledButton
+import com.kclynch.fitness90.ui.components.AppOutlinedButton
+import com.kclynch.fitness90.ui.components.CheckpointRow
 import com.kclynch.fitness90.ui.components.DayCompleteCelebration
 import com.kclynch.fitness90.ui.components.IfThenPlanCard
 import com.kclynch.fitness90.ui.components.LogCaloriesDialog
@@ -107,22 +109,35 @@ fun WeightScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        state.allEntries.lastOrNull()?.let { latest ->
-            val toGo = latest.weightLbs - Goals2027.WEIGHT_TARGET_LBS
-            Text(
-                text = if (toGo <= 0f) "Goal reached!" else "%.1f lbs to go".format(toGo),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
 
         Spacer(modifier = Modifier.height(12.dp))
+
+        AppCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "To go",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                state.allEntries.lastOrNull()?.let { latest ->
+                    val toGo = latest.weightLbs - Goals2027.WEIGHT_TARGET_LBS
+                    Text(
+                        text = if (toGo <= 0f) "Goal reached!" else "%.1f lbs".format(toGo),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(
+            AppFilledButton(
                 onClick = {
                     logDialogInitialDate = LocalDate.now()
                     showLogDialog = true
@@ -131,7 +146,7 @@ fun WeightScreen(
             ) {
                 Text("Log Today", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            OutlinedButton(
+            AppOutlinedButton(
                 onClick = {
                     logDialogInitialDate = LocalDate.now()
                     showLogDialog = true
@@ -144,7 +159,7 @@ fun WeightScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        OutlinedButton(
+        AppOutlinedButton(
             onClick = { showLogCaloriesDialog = true },
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -165,10 +180,10 @@ fun WeightScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            OutlinedButton(onClick = { showStartPicker = true }) {
+            AppOutlinedButton(onClick = { showStartPicker = true }) {
                 Text("From: ${state.rangeStart.format(dateFormatter)}")
             }
-            OutlinedButton(onClick = { showEndPicker = true }) {
+            AppOutlinedButton(onClick = { showEndPicker = true }) {
                 Text("To: ${state.rangeEnd.format(dateFormatter)}")
             }
         }
@@ -249,13 +264,11 @@ fun WeightScreen(
         if (state.milestones.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
             Text("Quarterly checkpoints", style = MaterialTheme.typography.titleSmall)
-            Spacer(modifier = Modifier.height(4.dp))
-            state.milestones.forEach { milestone ->
-                Text(
-                    text = "${milestone.label}: %.1f lbs".format(milestone.targetValue),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Spacer(modifier = Modifier.height(8.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.milestones.forEach { milestone ->
+                    CheckpointRow(label = milestone.label, value = "%.1f lbs".format(milestone.targetValue))
+                }
             }
         }
 

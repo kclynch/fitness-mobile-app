@@ -61,7 +61,6 @@ fun WeightLineChart(
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
     val targetColor = MaterialTheme.colorScheme.tertiary
-    val gridColor = MaterialTheme.colorScheme.outlineVariant
 
     if (entries.size < 2) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -92,16 +91,6 @@ fun WeightLineChart(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            val gridYs = listOf(0f, 0.5f, 1f).map { size.height * (1f - it) }
-            gridYs.forEach { y ->
-                drawLine(
-                    color = gridColor,
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = 1.dp.toPx()
-                )
-            }
-
             val xForDate = { date: LocalDate ->
                 val xFraction = (ChronoUnit.DAYS.between(rangeStart, date).toFloat() / totalDaySpan).coerceIn(0f, 1f)
                 xFraction * size.width

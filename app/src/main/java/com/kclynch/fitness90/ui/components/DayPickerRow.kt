@@ -18,16 +18,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kclynch.fitness90.ui.home.DayProgress
+import com.kclynch.fitness90.ui.theme.BrandTeal
+
+private val PastDayColor = Color(0xFF9CA3AF)
+private val FutureDayBackground = Color(0xFFE5E7EB)
+private val FutureDayContent = Color(0xFF9CA3AF)
 
 /**
- * Deliberately uniform in color — this used to grade each past day by how
- * many habits were completed, but that day-quality coloring was dropped
- * from the Weight tab. Selection and "today" are still called out via the
- * background/border, and a small dot still marks a day with some (but not
- * all) progress logged.
+ * Three-tier coloring matching the designs: past days are solid gray,
+ * today is always teal (the fixed brand color, not the active tab's own
+ * accent — the mockups show today's ring as teal on every tab), future
+ * days are a lighter gray. An explicitly tapped day that isn't today is an
+ * app-specific addition beyond the static mockup, shown filled with the
+ * tab's own accent so it's visually distinct from just "today".
  */
 @Composable
 fun DayPickerRow(
@@ -58,27 +65,30 @@ fun DayPickerRow(
 
             val isComplete = progress != null && progress.total > 0 && progress.completed >= progress.total
             val isPartial = !isPast && progress != null && progress.completed > 0 && !isComplete
+            val isSelectedNotToday = isSelected && !isToday
 
             val backgroundColor = when {
-                isSelected -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.surfaceVariant
+                isToday && isSelected -> BrandTeal
+                isSelectedNotToday -> MaterialTheme.colorScheme.primary
+                isPast -> PastDayColor
+                isToday -> Color.White
+                else -> FutureDayBackground
             }
             val contentColor = when {
-                isSelected -> MaterialTheme.colorScheme.onPrimary
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                isToday && isSelected -> Color.White
+                isSelectedNotToday -> MaterialTheme.colorScheme.onPrimary
+                isPast -> Color.White
+                isToday -> BrandTeal
+                else -> FutureDayContent
             }
-            val borderWidth = when {
-                isSelected -> 3.dp
-                isToday -> 2.dp
-                else -> 0.dp
-            }
+            val borderWidth = if (isToday && !isSelected) 2.dp else 0.dp
 
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(48.dp)
                     .background(backgroundColor, CircleShape)
-                    .border(width = borderWidth, color = MaterialTheme.colorScheme.primary, shape = CircleShape)
+                    .border(width = borderWidth, color = BrandTeal, shape = CircleShape)
                     .clickable { onDaySelected(day) }
             ) {
                 Text(

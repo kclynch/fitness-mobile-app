@@ -8,14 +8,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,16 +26,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kclynch.fitness90.data.Goals2027
 import com.kclynch.fitness90.data.Lift
 import com.kclynch.fitness90.data.WorkoutSetEntry
+import com.kclynch.fitness90.ui.components.AppCard
+import com.kclynch.fitness90.ui.components.AppOutlinedButton
+import com.kclynch.fitness90.ui.components.AppTonalButton
+import com.kclynch.fitness90.ui.components.CheckpointRow
 import com.kclynch.fitness90.ui.components.IfThenPlanCard
 import com.kclynch.fitness90.ui.components.LogLiftDialog
 import com.kclynch.fitness90.ui.components.LogProteinDialog
 import com.kclynch.fitness90.ui.components.LogWorkoutDialog
 import com.kclynch.fitness90.ui.components.SimpleTargetLineChart
+import com.kclynch.fitness90.ui.theme.ProgressTrackColor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -81,24 +88,37 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
         Spacer(modifier = Modifier.height(8.dp))
 
         val progress = (state.total / Goals2027.POWERLIFTING_TOTAL_TARGET_LBS).coerceIn(0f, 1f)
-        Text(
-            text = "Total: ${state.total.toInt()} / ${Goals2027.POWERLIFTING_TOTAL_TARGET_LBS.toInt()} lbs",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-        Spacer(modifier = Modifier.height(4.dp))
         val remaining = (Goals2027.POWERLIFTING_TOTAL_TARGET_LBS - state.total).coerceAtLeast(0f)
-        Text(
-            text = if (remaining <= 0f) "Goal reached!" else "${remaining.toInt()} lbs to go",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        AppCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Total: ${state.total.toInt()} / ${Goals2027.POWERLIFTING_TOTAL_TARGET_LBS.toInt()} lbs",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .background(ProgressTrackColor, RoundedCornerShape(4.dp)),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = Color.Transparent,
+                    strokeCap = StrokeCap.Round
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = if (remaining <= 0f) "Goal reached!" else "${remaining.toInt()} lbs to go",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        OutlinedButton(
+        AppOutlinedButton(
             onClick = { showLogProteinDialog = true },
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -118,30 +138,31 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        SimpleTargetLineChart(
-            points = state.totalOverTime,
-            targetValue = Goals2027.POWERLIFTING_TOTAL_TARGET_LBS,
-            valueFormatter = { "${it.toInt()}" },
-            primaryLabel = if (showProteinOnGraph) "Total lbs" else null,
-            secondarySeries = if (showProteinOnGraph) state.proteinOverTime else emptyList(),
-            secondaryTargetValue = Goals2027.DAILY_PROTEIN_TARGET_G.toFloat(),
-            secondaryLabel = "Protein (target ${Goals2027.DAILY_PROTEIN_TARGET_G}g)",
-            secondaryValueFormatter = { "${it.toInt()}g" },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-        )
+        AppCard(modifier = Modifier.fillMaxWidth()) {
+            SimpleTargetLineChart(
+                points = state.totalOverTime,
+                targetValue = Goals2027.POWERLIFTING_TOTAL_TARGET_LBS,
+                valueFormatter = { "${it.toInt()}" },
+                primaryLabel = if (showProteinOnGraph) "Total lbs" else null,
+                secondarySeries = if (showProteinOnGraph) state.proteinOverTime else emptyList(),
+                secondaryTargetValue = Goals2027.DAILY_PROTEIN_TARGET_G.toFloat(),
+                secondaryLabel = "Protein (target ${Goals2027.DAILY_PROTEIN_TARGET_G}g)",
+                secondaryValueFormatter = { "${it.toInt()}g" },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .padding(16.dp)
+            )
+        }
 
         if (state.milestones.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
             Text("Quarterly checkpoints", style = MaterialTheme.typography.titleSmall)
-            Spacer(modifier = Modifier.height(4.dp))
-            state.milestones.forEach { milestone ->
-                Text(
-                    text = "${milestone.label}: ${milestone.targetValue.toInt()} lbs",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Spacer(modifier = Modifier.height(8.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.milestones.forEach { milestone ->
+                    CheckpointRow(label = milestone.label, value = "${milestone.targetValue.toInt()} lbs")
+                }
             }
         }
 
@@ -155,7 +176,7 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Workout log", style = MaterialTheme.typography.titleMedium)
-            Button(onClick = { showLogWorkoutDialog = true }) {
+            AppTonalButton(onClick = { showLogWorkoutDialog = true }) {
                 Text("Log a Workout")
             }
         }
@@ -259,7 +280,7 @@ private fun LiftRow(lift: Lift, currentBest: Float?, onLogClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        OutlinedButton(onClick = onLogClick) {
+        AppTonalButton(onClick = onLogClick) {
             Text("Log PR")
         }
     }
