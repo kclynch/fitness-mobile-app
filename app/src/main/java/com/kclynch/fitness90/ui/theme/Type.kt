@@ -1,6 +1,7 @@
 package com.kclynch.fitness90.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -12,6 +13,7 @@ import com.kclynch.fitness90.R
  * Inter 400/500/600/700/800 weights), selected per instance via
  * [FontVariation.Settings] rather than bundling five separate static files.
  */
+@OptIn(ExperimentalTextApi::class)
 private fun interWeight(weight: FontWeight) = Font(
     resId = R.font.inter,
     weight = weight,
