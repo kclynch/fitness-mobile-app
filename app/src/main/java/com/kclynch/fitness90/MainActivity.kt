@@ -1,9 +1,14 @@
 package com.kclynch.fitness90
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.kclynch.fitness90.ui.goals.GoalsDashboardScreen
 import com.kclynch.fitness90.ui.golf.GolfScreen
+import com.kclynch.fitness90.notifications.NotificationScheduler
 import com.kclynch.fitness90.ui.golf.GolfViewModel
 import com.kclynch.fitness90.ui.home.ChallengeUiState
 import com.kclynch.fitness90.ui.home.ChallengeViewModel
@@ -49,8 +55,21 @@ class MainActivity : ComponentActivity() {
     private val powerliftingViewModel: PowerliftingViewModel by viewModels()
     private val golfViewModel: GolfViewModel by viewModels()
 
+    private val requestNotificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* no-op */ }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        NotificationScheduler.ensureChannel(this)
+        NotificationScheduler.scheduleAll(this)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
         setContent {
             Fitness90Theme {
                 Surface(

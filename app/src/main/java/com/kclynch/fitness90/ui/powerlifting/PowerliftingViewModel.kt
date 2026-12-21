@@ -13,6 +13,7 @@ import com.kclynch.fitness90.data.ProteinEntry
 import com.kclynch.fitness90.data.QuarterMilestone
 import com.kclynch.fitness90.data.WorkoutSetEntry
 import com.kclynch.fitness90.data.quarterlyMilestones
+import com.kclynch.fitness90.widget.WidgetUpdater
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -91,7 +92,10 @@ class PowerliftingViewModel(application: Application) : AndroidViewModel(applica
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PowerliftingUiState())
 
     fun logLift(lift: Lift, date: LocalDate, weightLbs: Float) {
-        viewModelScope.launch { repository.logLift(lift, date, weightLbs) }
+        viewModelScope.launch {
+            repository.logLift(lift, date, weightLbs)
+            WidgetUpdater.refresh(getApplication())
+        }
     }
 
     fun logWorkoutSet(exerciseName: String, date: LocalDate, weightLbs: Float, reps: Int) {

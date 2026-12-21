@@ -9,7 +9,6 @@ import com.kclynch.fitness90.data.ChallengeRepository
 import com.kclynch.fitness90.data.ChecklistTask
 import com.kclynch.fitness90.data.DayCompletionCategory
 import com.kclynch.fitness90.data.completionCategory
-import com.kclynch.fitness90.widget.WidgetUpdater
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -106,14 +105,12 @@ class ChallengeViewModel(application: Application) : AndroidViewModel(applicatio
     fun startChallenge(startDate: LocalDate) {
         viewModelScope.launch {
             repository.startChallenge(startDate)
-            WidgetUpdater.refresh(getApplication())
         }
     }
 
     fun updateStartDate(startDate: LocalDate) {
         viewModelScope.launch {
             repository.updateStartDate(startDate)
-            WidgetUpdater.refresh(getApplication())
         }
     }
 
@@ -134,28 +131,24 @@ class ChallengeViewModel(application: Application) : AndroidViewModel(applicatio
             if (checked && repository.isDayComplete(dayNumber)) {
                 _dayCompletedEvents.emit(dayNumber)
             }
-            WidgetUpdater.refresh(getApplication())
         }
     }
 
     fun addTask(title: String) {
         viewModelScope.launch {
             repository.addTask(title)
-            WidgetUpdater.refresh(getApplication())
         }
     }
 
     fun renameTask(task: ChecklistTask, newTitle: String) {
         viewModelScope.launch {
             repository.renameTask(task, newTitle)
-            WidgetUpdater.refresh(getApplication())
         }
     }
 
     fun deleteTask(task: ChecklistTask) {
         viewModelScope.launch {
             repository.deleteTask(task)
-            WidgetUpdater.refresh(getApplication())
         }
     }
 }

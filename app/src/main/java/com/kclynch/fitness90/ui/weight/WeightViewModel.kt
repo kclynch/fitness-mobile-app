@@ -17,6 +17,7 @@ import com.kclynch.fitness90.data.WeightEntry
 import com.kclynch.fitness90.data.WeightRepository
 import com.kclynch.fitness90.data.completionCategory
 import com.kclynch.fitness90.data.quarterlyMilestones
+import com.kclynch.fitness90.widget.WidgetUpdater
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -160,6 +161,7 @@ class WeightViewModel(application: Application) : AndroidViewModel(application) 
                 date.isAfter(rangeEnd.value) -> setRange(rangeStart.value, date)
                 date.isBefore(rangeStart.value) -> setRange(date, rangeEnd.value)
             }
+            WidgetUpdater.refresh(getApplication())
         }
     }
 

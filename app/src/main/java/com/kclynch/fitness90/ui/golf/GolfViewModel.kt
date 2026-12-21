@@ -10,6 +10,7 @@ import com.kclynch.fitness90.data.GolfRepository
 import com.kclynch.fitness90.data.Goals2027
 import com.kclynch.fitness90.data.QuarterMilestone
 import com.kclynch.fitness90.data.quarterlyMilestones
+import com.kclynch.fitness90.widget.WidgetUpdater
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -111,7 +112,10 @@ class GolfViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun logHandicap(date: LocalDate, handicap: Float) {
-        viewModelScope.launch { repository.logHandicap(date, handicap) }
+        viewModelScope.launch {
+            repository.logHandicap(date, handicap)
+            WidgetUpdater.refresh(getApplication())
+        }
     }
 
     fun setIfThenPlan(plan: String) {
