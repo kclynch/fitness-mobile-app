@@ -44,6 +44,7 @@ val BrandTeal = Teal
 val WeightAccent = Color(0xFF2563EB)
 val LiftsAccent = Color(0xFFD97706)
 val GolfAccent = Color(0xFF16A34A)
+val FinanceAccent = Color(0xFF4F46E5)
 
 /** Neutral border/divider gray used by every bordered card in the designs. */
 val AppBorderColor = BorderGray

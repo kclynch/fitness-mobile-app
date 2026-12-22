@@ -19,6 +19,13 @@ object Goals2027 {
     const val GOLF_HANDICAP_STARTING = 21.4f
     const val GOLF_HANDICAP_TARGET = 18.0f
 
+    const val EMERGENCY_FUND_STARTING_USD = 3500f
+    const val EMERGENCY_FUND_TARGET_USD = 20000f
+
+    const val ROTH_CONTRIBUTION_TARGET_USD = 7500f
+
+    const val FUND_529_CONTRIBUTION_TARGET_USD = 2500f
+
     /** Daily calorie ceiling supporting the weight goal, not a goal of its own. */
     const val DAILY_CALORIE_TARGET_KCAL = 2500
 

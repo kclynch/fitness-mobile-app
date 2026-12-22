@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Flag
@@ -31,6 +32,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.kclynch.fitness90.ui.financial.FinancialScreen
+import com.kclynch.fitness90.ui.financial.FinancialViewModel
 import com.kclynch.fitness90.ui.goals.GoalsDashboardScreen
 import com.kclynch.fitness90.ui.golf.GolfScreen
 import com.kclynch.fitness90.notifications.NotificationScheduler
@@ -41,6 +44,7 @@ import com.kclynch.fitness90.ui.powerlifting.PowerliftingScreen
 import com.kclynch.fitness90.ui.powerlifting.PowerliftingViewModel
 import com.kclynch.fitness90.ui.setup.SetupScreen
 import com.kclynch.fitness90.ui.theme.Fitness90Theme
+import com.kclynch.fitness90.ui.theme.FinanceAccent
 import com.kclynch.fitness90.ui.theme.GoalAccentTheme
 import com.kclynch.fitness90.ui.theme.GolfAccent
 import com.kclynch.fitness90.ui.theme.LiftsAccent
@@ -53,6 +57,7 @@ class MainActivity : ComponentActivity() {
     private val challengeViewModel: ChallengeViewModel by viewModels()
     private val weightViewModel: WeightViewModel by viewModels()
     private val powerliftingViewModel: PowerliftingViewModel by viewModels()
+    private val financialViewModel: FinancialViewModel by viewModels()
     private val golfViewModel: GolfViewModel by viewModels()
 
     private val requestNotificationPermission =
@@ -76,20 +81,27 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    Fitness90App(challengeViewModel, weightViewModel, powerliftingViewModel, golfViewModel)
+                    Fitness90App(
+                        challengeViewModel,
+                        weightViewModel,
+                        powerliftingViewModel,
+                        financialViewModel,
+                        golfViewModel
+                    )
                 }
             }
         }
     }
 }
 
-private enum class AppTab { Goals, Weight, Lifts, Golf }
+private enum class AppTab { Goals, Weight, Lifts, Financial, Golf }
 
 @Composable
 fun Fitness90App(
     challengeViewModel: ChallengeViewModel,
     weightViewModel: WeightViewModel,
     powerliftingViewModel: PowerliftingViewModel,
+    financialViewModel: FinancialViewModel,
     golfViewModel: GolfViewModel
 ) {
     val state by challengeViewModel.uiState.collectAsState()
@@ -126,6 +138,12 @@ fun Fitness90App(
                             label = { Text("Lifts") }
                         )
                         NavigationBarItem(
+                            selected = selectedTab == AppTab.Financial,
+                            onClick = { selectedTab = AppTab.Financial },
+                            icon = { Icon(Icons.Filled.AccountBalance, contentDescription = null) },
+                            label = { Text("Financial") }
+                        )
+                        NavigationBarItem(
                             selected = selectedTab == AppTab.Golf,
                             onClick = { selectedTab = AppTab.Golf },
                             icon = { Icon(Icons.Filled.Flag, contentDescription = null) },
@@ -143,9 +161,11 @@ fun Fitness90App(
                         AppTab.Goals -> GoalsDashboardScreen(
                             weightViewModel = weightViewModel,
                             powerliftingViewModel = powerliftingViewModel,
+                            financialViewModel = financialViewModel,
                             golfViewModel = golfViewModel,
                             onNavigateToWeight = { selectedTab = AppTab.Weight },
                             onNavigateToPowerlifting = { selectedTab = AppTab.Lifts },
+                            onNavigateToFinancial = { selectedTab = AppTab.Financial },
                             onNavigateToGolf = { selectedTab = AppTab.Golf }
                         )
                         AppTab.Weight -> GoalAccentTheme(WeightAccent) {
@@ -157,6 +177,9 @@ fun Fitness90App(
                         }
                         AppTab.Lifts -> GoalAccentTheme(LiftsAccent) {
                             PowerliftingScreen(viewModel = powerliftingViewModel)
+                        }
+                        AppTab.Financial -> GoalAccentTheme(FinanceAccent) {
+                            FinancialScreen(viewModel = financialViewModel)
                         }
                         AppTab.Golf -> GoalAccentTheme(GolfAccent) {
                             GolfScreen(viewModel = golfViewModel)

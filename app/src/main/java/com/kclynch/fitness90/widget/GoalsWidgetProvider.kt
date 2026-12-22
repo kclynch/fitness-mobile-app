@@ -9,6 +9,8 @@ import android.content.Intent
 import android.widget.RemoteViews
 import com.kclynch.fitness90.MainActivity
 import com.kclynch.fitness90.R
+import com.kclynch.fitness90.data.FinancialDatabase
+import com.kclynch.fitness90.data.FinancialRepository
 import com.kclynch.fitness90.data.Goals2027
 import com.kclynch.fitness90.data.GolfDatabase
 import com.kclynch.fitness90.data.GolfRepository
@@ -53,6 +55,7 @@ class GoalsWidgetProvider : AppWidgetProvider() {
         private suspend fun buildRemoteViews(context: Context): RemoteViews {
             val weightRepository = WeightRepository(WeightDatabase.getInstance(context))
             val liftingRepository = PowerliftingRepository(PowerliftingDatabase.getInstance(context))
+            val financialRepository = FinancialRepository(FinancialDatabase.getInstance(context))
             val golfRepository = GolfRepository(GolfDatabase.getInstance(context))
 
             val views = RemoteViews(context.packageName, R.layout.widget_goals)
@@ -96,6 +99,35 @@ class GoalsWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(
                 R.id.widget_lifts_caption,
                 "%.0f of %.0f lbs gained".format(liftingGained, liftingTotalToGain)
+            )
+
+            val emergencyBalance = financialRepository.allEmergencyFundEntries.first()
+                .sortedBy { it.epochDay }
+                .lastOrNull()?.balanceUsd
+                ?: Goals2027.EMERGENCY_FUND_STARTING_USD
+            val emergencyProgressDollars = (emergencyBalance - Goals2027.EMERGENCY_FUND_STARTING_USD).coerceAtLeast(0f)
+            val emergencyTargetDollars = Goals2027.EMERGENCY_FUND_TARGET_USD - Goals2027.EMERGENCY_FUND_STARTING_USD
+
+            val rothTotal = financialRepository.allRothContributions.first()
+                .sumOf { it.amountUsd.toDouble() }
+                .toFloat()
+                .coerceAtMost(Goals2027.ROTH_CONTRIBUTION_TARGET_USD)
+
+            val fund529Total = financialRepository.allFund529Contributions.first()
+                .sumOf { it.amountUsd.toDouble() }
+                .toFloat()
+                .coerceAtMost(Goals2027.FUND_529_CONTRIBUTION_TARGET_USD)
+
+            val financialProgressDollars = emergencyProgressDollars + rothTotal + fund529Total
+            val financialTargetDollars = emergencyTargetDollars +
+                Goals2027.ROTH_CONTRIBUTION_TARGET_USD +
+                Goals2027.FUND_529_CONTRIBUTION_TARGET_USD
+            val financialProgress = (financialProgressDollars / financialTargetDollars).coerceIn(0f, 1f)
+            views.setTextViewText(R.id.widget_financial_percent, "${(financialProgress * 100).toInt()}%")
+            views.setProgressBar(R.id.widget_financial_progress, 100, (financialProgress * 100).toInt(), false)
+            views.setTextViewText(
+                R.id.widget_financial_caption,
+                "$%,.0f of $%,.0f progressed".format(financialProgressDollars, financialTargetDollars)
             )
 
             val currentHandicap = golfRepository.allHandicapEntries.first()

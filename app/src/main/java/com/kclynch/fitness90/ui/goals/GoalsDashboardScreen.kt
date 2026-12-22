@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Flag
@@ -43,8 +44,10 @@ import androidx.compose.ui.unit.dp
 import com.kclynch.fitness90.data.DataExporter
 import com.kclynch.fitness90.data.Goals2027
 import com.kclynch.fitness90.ui.components.AppCard
+import com.kclynch.fitness90.ui.financial.FinancialViewModel
 import com.kclynch.fitness90.ui.golf.GolfViewModel
 import com.kclynch.fitness90.ui.powerlifting.PowerliftingViewModel
+import com.kclynch.fitness90.ui.theme.FinanceAccent
 import com.kclynch.fitness90.ui.theme.GolfAccent
 import com.kclynch.fitness90.ui.theme.LiftsAccent
 import com.kclynch.fitness90.ui.theme.ProgressTrackColor
@@ -59,13 +62,16 @@ import java.time.temporal.ChronoUnit
 fun GoalsDashboardScreen(
     weightViewModel: WeightViewModel,
     powerliftingViewModel: PowerliftingViewModel,
+    financialViewModel: FinancialViewModel,
     golfViewModel: GolfViewModel,
     onNavigateToWeight: () -> Unit,
     onNavigateToPowerlifting: () -> Unit,
+    onNavigateToFinancial: () -> Unit,
     onNavigateToGolf: () -> Unit
 ) {
     val weightState by weightViewModel.uiState.collectAsState()
     val powerliftingState by powerliftingViewModel.uiState.collectAsState()
+    val financialState by financialViewModel.uiState.collectAsState()
     val golfState by golfViewModel.uiState.collectAsState()
 
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
@@ -136,6 +142,27 @@ fun GoalsDashboardScreen(
             ),
             progress = (liftingGained / liftingTotalToGain).coerceIn(0f, 1f),
             onClick = onNavigateToPowerlifting
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        val emergencyProgressDollars = (financialState.emergencyFundBalance - Goals2027.EMERGENCY_FUND_STARTING_USD)
+            .coerceAtLeast(0f)
+        val emergencyTargetDollars = Goals2027.EMERGENCY_FUND_TARGET_USD - Goals2027.EMERGENCY_FUND_STARTING_USD
+        val rothProgressDollars = financialState.rothContributed.coerceAtMost(Goals2027.ROTH_CONTRIBUTION_TARGET_USD)
+        val fund529ProgressDollars = financialState.fund529Contributed.coerceAtMost(Goals2027.FUND_529_CONTRIBUTION_TARGET_USD)
+        val financialProgressDollars = emergencyProgressDollars + rothProgressDollars + fund529ProgressDollars
+        val financialTargetDollars = emergencyTargetDollars +
+            Goals2027.ROTH_CONTRIBUTION_TARGET_USD +
+            Goals2027.FUND_529_CONTRIBUTION_TARGET_USD
+        GoalSummaryCard(
+            title = "Financial",
+            icon = Icons.Filled.AccountBalance,
+            accentColor = FinanceAccent,
+            progressText = "$%,.0f of $%,.0f total progress".format(financialProgressDollars, financialTargetDollars),
+            captionText = "Emergency fund, Roth IRA, and 529 plan · by %s".format(Goals2027.DEADLINE.format(dateFormatter)),
+            progress = (financialProgressDollars / financialTargetDollars).coerceIn(0f, 1f),
+            onClick = onNavigateToFinancial
         )
 
         Spacer(modifier = Modifier.height(12.dp))
