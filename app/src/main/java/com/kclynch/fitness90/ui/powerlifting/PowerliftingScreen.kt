@@ -33,7 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kclynch.fitness90.data.Goals2027
 import com.kclynch.fitness90.data.Lift
-import com.kclynch.fitness90.data.WorkoutSetEntry
 import com.kclynch.fitness90.ui.components.AppCard
 import com.kclynch.fitness90.ui.components.AppOutlinedButton
 import com.kclynch.fitness90.ui.components.AppTonalButton
@@ -228,10 +227,13 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        val selectedDaySets = remember(state.workoutSets, selectedWorkoutDate) {
-            state.workoutSets.filter { it.epochDay == selectedWorkoutDate.toEpochDay() }
+        val groupedSets = remember(state.workoutSets, selectedWorkoutDate) {
+            state.workoutSets
+                .filter { it.epochDay == selectedWorkoutDate.toEpochDay() }
+                .groupBy { it.exerciseName to it.weightLbs }
+                .map { (key, sets) -> GroupedWorkoutSet(exerciseName = key.first, weightLbs = key.second, setCount = sets.size) }
         }
-        if (selectedDaySets.isEmpty()) {
+        if (groupedSets.isEmpty()) {
             Text(
                 text = "No workouts logged this day.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -240,9 +242,9 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
         } else {
             AppCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    selectedDaySets.forEachIndexed { index, set ->
-                        WorkoutSetRow(set = set)
-                        if (index != selectedDaySets.lastIndex) {
+                    groupedSets.forEachIndexed { index, grouped ->
+                        WorkoutSetRow(grouped = grouped)
+                        if (index != groupedSets.lastIndex) {
                             Spacer(modifier = Modifier.height(6.dp))
                         }
                     }
@@ -296,20 +298,23 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
     }
 }
 
+/** Same exercise logged at the same weight multiple times in a day, collapsed into one row with a set count. */
+private data class GroupedWorkoutSet(val exerciseName: String, val weightLbs: Float, val setCount: Int)
+
 @Composable
-private fun WorkoutSetRow(set: WorkoutSetEntry) {
+private fun WorkoutSetRow(grouped: GroupedWorkoutSet) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = set.exerciseName,
+            text = grouped.exerciseName,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f)
         )
         Text(
-            text = "${set.weightLbs.toInt()} lbs × ${set.reps}",
+            text = "${grouped.weightLbs.toInt()} lbs × ${grouped.setCount} set${if (grouped.setCount != 1) "s" else ""}",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
