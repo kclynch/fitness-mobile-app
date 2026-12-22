@@ -89,6 +89,7 @@ fun DailyHabitsSection(state: ChallengeUiState.Active, viewModel: ChallengeViewM
         Spacer(modifier = Modifier.height(8.dp))
 
         DayPickerRow(
+            startDate = state.startDate,
             totalDays = state.totalDays,
             selectedDay = state.selectedDay,
             todayDayNumber = state.todayDayNumber,

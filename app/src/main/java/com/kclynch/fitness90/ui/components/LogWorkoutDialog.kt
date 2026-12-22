@@ -45,12 +45,13 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun LogWorkoutDialog(
     suggestions: List<String>,
+    initialDate: LocalDate = LocalDate.now(),
     onDismiss: () -> Unit,
     onConfirm: (exerciseName: String, date: LocalDate, weightLbs: Float, reps: Int) -> Unit
 ) {
     var exerciseName by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
-    var date by remember { mutableStateOf(LocalDate.now()) }
+    var date by remember { mutableStateOf(initialDate) }
     var weightText by remember { mutableStateOf("") }
     var repsText by remember { mutableStateOf("") }
     var showDatePicker by remember { mutableStateOf(false) }

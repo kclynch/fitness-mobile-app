@@ -17,9 +17,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,6 +38,7 @@ import com.kclynch.fitness90.ui.components.AppCard
 import com.kclynch.fitness90.ui.components.AppOutlinedButton
 import com.kclynch.fitness90.ui.components.AppTonalButton
 import com.kclynch.fitness90.ui.components.CheckpointRow
+import com.kclynch.fitness90.ui.components.DayPickerRow
 import com.kclynch.fitness90.ui.components.IfThenPlanCard
 import com.kclynch.fitness90.ui.components.LogLiftDialog
 import com.kclynch.fitness90.ui.components.LogProteinDialog
@@ -54,6 +57,19 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
     var showLogProteinDialog by remember { mutableStateOf(false) }
     var showProteinOnGraph by remember { mutableStateOf(false) }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
+    val dayHeaderFormatter = remember { DateTimeFormatter.ofPattern("EEEE, MMM d") }
+
+    // The workout log browses a rolling 90-day window ending today — unlike
+    // the habit checklist's fixed challenge span, there's no natural "start
+    // date" for an open-ended set log, and workouts are never logged ahead
+    // of time, so the window only looks backward from today.
+    val workoutWindowDays = 90
+    val workoutStartDate = remember { LocalDate.now().minusDays((workoutWindowDays - 1).toLong()) }
+    val workoutTodayDayNumber = workoutWindowDays
+    var selectedWorkoutDay by remember { mutableIntStateOf(workoutTodayDayNumber) }
+    val selectedWorkoutDate = remember(selectedWorkoutDay) {
+        workoutStartDate.plusDays((selectedWorkoutDay - 1).toLong())
+    }
 
     Column(
         modifier = Modifier
@@ -181,34 +197,53 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
         }
         Spacer(modifier = Modifier.height(8.dp))
 
-        if (state.workoutSets.isEmpty()) {
+        DayPickerRow(
+            startDate = workoutStartDate,
+            totalDays = workoutWindowDays,
+            selectedDay = selectedWorkoutDay,
+            todayDayNumber = workoutTodayDayNumber,
+            dayProgress = emptyMap(),
+            onDaySelected = { selectedWorkoutDay = it }
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = "No workouts logged yet.",
+                text = selectedWorkoutDate.format(dayHeaderFormatter),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (selectedWorkoutDay != workoutTodayDayNumber) {
+                TextButton(onClick = { selectedWorkoutDay = workoutTodayDayNumber }) {
+                    Text("Today")
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        val selectedDaySets = remember(state.workoutSets, selectedWorkoutDate) {
+            state.workoutSets.filter { it.epochDay == selectedWorkoutDate.toEpochDay() }
+        }
+        if (selectedDaySets.isEmpty()) {
+            Text(
+                text = "No workouts logged this day.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            val dayHeaderFormatter = remember { DateTimeFormatter.ofPattern("EEEE, MMM d") }
-            val workoutsByDay = remember(state.workoutSets) {
-                state.workoutSets.groupBy { it.epochDay }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                workoutsByDay.forEach { (epochDay, sets) ->
-                    AppCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = LocalDate.ofEpochDay(epochDay).format(dayHeaderFormatter),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            sets.forEachIndexed { index, set ->
-                                WorkoutSetRow(set = set)
-                                if (index != sets.lastIndex) {
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                }
-                            }
+            AppCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    selectedDaySets.forEachIndexed { index, set ->
+                        WorkoutSetRow(set = set)
+                        if (index != selectedDaySets.lastIndex) {
+                            Spacer(modifier = Modifier.height(6.dp))
                         }
                     }
                 }
@@ -236,6 +271,7 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
     if (showLogWorkoutDialog) {
         LogWorkoutDialog(
             suggestions = state.exerciseSuggestions,
+            initialDate = selectedWorkoutDate,
             onDismiss = { showLogWorkoutDialog = false },
             onConfirm = { exerciseName, date, weight, reps ->
                 viewModel.logWorkoutSet(exerciseName, date, weight, reps)
