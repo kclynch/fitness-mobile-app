@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -189,8 +188,30 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            state.workoutSets.forEach { set ->
-                WorkoutSetRow(set = set, dateFormatter = dateFormatter)
+            val dayHeaderFormatter = remember { DateTimeFormatter.ofPattern("EEEE, MMM d") }
+            val workoutsByDay = remember(state.workoutSets) {
+                state.workoutSets.groupBy { it.epochDay }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                workoutsByDay.forEach { (epochDay, sets) ->
+                    AppCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = LocalDate.ofEpochDay(epochDay).format(dayHeaderFormatter),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            sets.forEachIndexed { index, set ->
+                                WorkoutSetRow(set = set)
+                                if (index != sets.lastIndex) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -240,7 +261,7 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
 }
 
 @Composable
-private fun WorkoutSetRow(set: WorkoutSetEntry, dateFormatter: DateTimeFormatter) {
+private fun WorkoutSetRow(set: WorkoutSetEntry) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -254,12 +275,6 @@ private fun WorkoutSetRow(set: WorkoutSetEntry, dateFormatter: DateTimeFormatter
         Text(
             text = "${set.weightLbs.toInt()} lbs × ${set.reps}",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = LocalDate.ofEpochDay(set.epochDay).format(dateFormatter),
-            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
