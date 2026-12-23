@@ -83,6 +83,22 @@ class ChallengeRepository(private val db: AppDatabase) {
         db.dayCheckDao().upsert(DayCheck(taskId = taskId, dayNumber = dayNumber, isChecked = checked))
     }
 
+    /**
+     * Marks the checklist task titled [title] as checked for whichever day
+     * number [date] falls on, given the current challenge's start date.
+     * No-ops if the challenge hasn't started, [date] falls outside it, or
+     * no task has that title — used to auto-check "Log weight"/"Track
+     * macros" when the underlying data is logged elsewhere (Weight/Lifts),
+     * so the habit checklist doesn't go stale waiting for a manual tap.
+     */
+    suspend fun setCheckedForDate(title: String, date: LocalDate, checked: Boolean) {
+        val challenge = db.challengeDao().observeChallenge().first() ?: return
+        val dayNumber = (date.toEpochDay() - challenge.startEpochDay + 1).toInt()
+        if (dayNumber < 1 || dayNumber > challenge.totalDays) return
+        val task = db.taskDao().observeTasks().first().find { it.title == title } ?: return
+        setChecked(task.id, dayNumber, checked)
+    }
+
     suspend fun isDayComplete(dayNumber: Int): Boolean {
         val totalTasks = db.taskDao().observeTasks().first().size
         if (totalTasks == 0) return false

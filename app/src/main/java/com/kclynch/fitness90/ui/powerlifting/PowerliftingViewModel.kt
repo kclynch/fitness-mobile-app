@@ -5,12 +5,16 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.kclynch.fitness90.data.AppDatabase
+import com.kclynch.fitness90.data.ChallengeRepository
 import com.kclynch.fitness90.data.Goals2027
 import com.kclynch.fitness90.data.Lift
 import com.kclynch.fitness90.data.PowerliftingDatabase
 import com.kclynch.fitness90.data.PowerliftingRepository
 import com.kclynch.fitness90.data.ProteinEntry
 import com.kclynch.fitness90.data.QuarterMilestone
+import com.kclynch.fitness90.data.WeightDatabase
+import com.kclynch.fitness90.data.WeightRepository
 import com.kclynch.fitness90.data.WorkoutSetEntry
 import com.kclynch.fitness90.data.quarterlyMilestones
 import com.kclynch.fitness90.widget.WidgetUpdater
@@ -18,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -37,6 +42,13 @@ data class PowerliftingUiState(
 class PowerliftingViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = PowerliftingRepository(PowerliftingDatabase.getInstance(application))
+
+    private val challengeRepository = ChallengeRepository(AppDatabase.getInstance(application))
+
+    // Read-only, purely to check whether calories are also logged for a day
+    // before auto-checking "Track macros" — logging only protein isn't
+    // tracking macros yet.
+    private val weightRepository = WeightRepository(WeightDatabase.getInstance(application))
 
     private val prefs: SharedPreferences =
         application.getSharedPreferences("powerlifting_prefs", Context.MODE_PRIVATE)
@@ -103,7 +115,14 @@ class PowerliftingViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun logProtein(date: LocalDate, grams: Int) {
-        viewModelScope.launch { repository.logProtein(date, grams) }
+        viewModelScope.launch {
+            repository.logProtein(date, grams)
+            val caloriesAlsoLogged = weightRepository.allCalorieEntries.first()
+                .any { it.epochDay == date.toEpochDay() }
+            if (caloriesAlsoLogged) {
+                challengeRepository.setCheckedForDate("Track macros", date, true)
+            }
+        }
     }
 
     fun setIfThenPlan(plan: String) {

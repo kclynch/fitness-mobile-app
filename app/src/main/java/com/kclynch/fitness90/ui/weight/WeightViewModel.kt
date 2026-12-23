@@ -11,6 +11,8 @@ import com.kclynch.fitness90.data.ChallengeDates
 import com.kclynch.fitness90.data.ChallengeRepository
 import com.kclynch.fitness90.data.DayCompletionCategory
 import com.kclynch.fitness90.data.Goals2027
+import com.kclynch.fitness90.data.PowerliftingDatabase
+import com.kclynch.fitness90.data.PowerliftingRepository
 import com.kclynch.fitness90.data.QuarterMilestone
 import com.kclynch.fitness90.data.WeightDatabase
 import com.kclynch.fitness90.data.WeightEntry
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -49,6 +52,11 @@ class WeightViewModel(application: Application) : AndroidViewModel(application) 
     // database's schema, so it carries none of the migration risk that
     // kept weight tracking in its own separate database.
     private val challengeRepository = ChallengeRepository(AppDatabase.getInstance(application))
+
+    // Read-only, purely to check whether protein is also logged for a day
+    // before auto-checking "Track macros" — logging only calories or only
+    // protein isn't tracking macros yet.
+    private val powerliftingRepository = PowerliftingRepository(PowerliftingDatabase.getInstance(application))
 
     // Plain in-memory state doesn't survive the app's process being killed
     // in the background, which reads as "the range keeps resetting" even
@@ -147,6 +155,11 @@ class WeightViewModel(application: Application) : AndroidViewModel(application) 
                 date.isAfter(rangeEnd.value) -> setRange(rangeStart.value, date)
                 date.isBefore(rangeStart.value) -> setRange(date, rangeEnd.value)
             }
+            val proteinAlsoLogged = powerliftingRepository.allProteinEntries.first()
+                .any { it.epochDay == date.toEpochDay() }
+            if (proteinAlsoLogged) {
+                challengeRepository.setCheckedForDate("Track macros", date, true)
+            }
         }
     }
 
@@ -161,6 +174,7 @@ class WeightViewModel(application: Application) : AndroidViewModel(application) 
                 date.isAfter(rangeEnd.value) -> setRange(rangeStart.value, date)
                 date.isBefore(rangeStart.value) -> setRange(date, rangeEnd.value)
             }
+            challengeRepository.setCheckedForDate("Log weight", date, true)
             WidgetUpdater.refresh(getApplication())
         }
     }
