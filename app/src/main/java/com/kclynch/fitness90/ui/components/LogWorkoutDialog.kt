@@ -1,8 +1,6 @@
 package com.kclynch.fitness90.ui.components
 
-import android.view.WindowManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,10 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -37,6 +34,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -67,12 +65,14 @@ fun LogWorkoutDialog(
     var repsText by remember { mutableStateOf("") }
     var showDatePicker by remember { mutableStateOf(false) }
 
-    // AlertDialog's window doesn't resize for the keyboard by default, so the
-    // bottom of the dialog's content would render underneath the IME instead
-    // of shifting up with the rest of the dialog.
+    // AlertDialog's window doesn't resize or report real-time IME insets by
+    // default, so the bottom of the dialog's content would just render
+    // underneath the keyboard instead of shifting up. Taking the window out
+    // of "decor fits system windows" mode lets the content below pick up the
+    // live IME inset via Modifier.imePadding() instead.
     val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
     SideEffect {
-        dialogWindow?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        dialogWindow?.let { WindowCompat.setDecorFitsSystemWindows(it, false) }
     }
 
     val dateFormatter = remember { DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy") }
@@ -90,7 +90,11 @@ fun LogWorkoutDialog(
         onDismissRequest = onDismiss,
         title = { Text("Log a workout") },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+            ) {
                 OutlinedTextField(
                     value = exerciseName,
                     onValueChange = {
@@ -102,13 +106,7 @@ fun LogWorkoutDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (expanded && filteredSuggestions.isNotEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 160.dp)
-                            .verticalScroll(rememberScrollState())
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp))
-                    ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         filteredSuggestions.forEach { suggestion ->
                             Text(
                                 text = suggestion,
