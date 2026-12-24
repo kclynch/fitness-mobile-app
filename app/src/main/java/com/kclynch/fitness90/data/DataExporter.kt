@@ -25,6 +25,7 @@ object DataExporter {
         val challengeRepo = ChallengeRepository(AppDatabase.getInstance(context))
         val weightRepo = WeightRepository(WeightDatabase.getInstance(context))
         val liftingRepo = PowerliftingRepository(PowerliftingDatabase.getInstance(context))
+        val financialRepo = FinancialRepository(FinancialDatabase.getInstance(context))
         val golfRepo = GolfRepository(GolfDatabase.getInstance(context))
 
         val challenge = challengeRepo.challenge.first()
@@ -35,6 +36,12 @@ object DataExporter {
         val liftEntries = liftingRepo.allEntries.first().sortedBy { it.epochDay }
         val workoutSets = liftingRepo.allWorkoutSets.first().sortedBy { it.epochDay }
         val proteinEntries = liftingRepo.allProteinEntries.first().sortedBy { it.epochDay }
+        val emergencyFundEntries = financialRepo.allEmergencyFundEntries.first().sortedBy { it.epochDay }
+        val rothContributions = financialRepo.allRothContributions.first().sortedBy { it.epochDay }
+        val fund529Contributions = financialRepo.allFund529Contributions.first().sortedBy { it.epochDay }
+        val fund529OpenedEpochDay = context
+            .getSharedPreferences("financial_prefs", Context.MODE_PRIVATE)
+            .getLong("fund_529_opened_epoch_day", -1L)
         val golfRounds = golfRepo.allRounds.first().sortedBy { it.epochDay }
         val handicapEntries = golfRepo.allHandicapEntries.first().sortedBy { it.epochDay }
 
@@ -79,6 +86,43 @@ object DataExporter {
         if (proteinEntries.isEmpty()) sb.appendLine("  (none logged)")
         proteinEntries.forEach {
             sb.appendLine("  ${LocalDate.ofEpochDay(it.epochDay).format(dateFormatter)}: ${it.grams}g")
+        }
+        sb.appendLine()
+
+        sb.appendLine("== FINANCIAL ==")
+        sb.appendLine(
+            "Goal: \$${Goals2027.EMERGENCY_FUND_TARGET_USD.toInt()} emergency fund, " +
+                "\$${Goals2027.ROTH_CONTRIBUTION_TARGET_USD.toInt()} Roth contributions, " +
+                "529 opened + \$${Goals2027.FUND_529_CONTRIBUTION_TARGET_USD.toInt()} contributed, " +
+                "by ${Goals2027.DEADLINE.format(dateFormatter)}"
+        )
+        sb.appendLine("Emergency fund balance log (${emergencyFundEntries.size}):")
+        if (emergencyFundEntries.isEmpty()) sb.appendLine("  (none logged)")
+        emergencyFundEntries.forEach {
+            sb.appendLine("  ${LocalDate.ofEpochDay(it.epochDay).format(dateFormatter)}: \$%,.2f".format(it.balanceUsd))
+        }
+        val rothTotal = rothContributions.sumOf { it.amountUsd.toDouble() }
+        sb.appendLine(
+            "Roth contributions logged (${rothContributions.size}), total \$%,.2f of \$${Goals2027.ROTH_CONTRIBUTION_TARGET_USD.toInt()} target:"
+                .format(rothTotal)
+        )
+        if (rothContributions.isEmpty()) sb.appendLine("  (none logged)")
+        rothContributions.forEach {
+            sb.appendLine("  ${LocalDate.ofEpochDay(it.epochDay).format(dateFormatter)}: \$%,.2f".format(it.amountUsd))
+        }
+        if (fund529OpenedEpochDay >= 0) {
+            sb.appendLine("529 plan: opened ${LocalDate.ofEpochDay(fund529OpenedEpochDay).format(dateFormatter)}")
+        } else {
+            sb.appendLine("529 plan: not yet opened")
+        }
+        val fund529Total = fund529Contributions.sumOf { it.amountUsd.toDouble() }
+        sb.appendLine(
+            "529 contributions logged (${fund529Contributions.size}), total \$%,.2f of \$${Goals2027.FUND_529_CONTRIBUTION_TARGET_USD.toInt()} target:"
+                .format(fund529Total)
+        )
+        if (fund529Contributions.isEmpty()) sb.appendLine("  (none logged)")
+        fund529Contributions.forEach {
+            sb.appendLine("  ${LocalDate.ofEpochDay(it.epochDay).format(dateFormatter)}: \$%,.2f".format(it.amountUsd))
         }
         sb.appendLine()
 
