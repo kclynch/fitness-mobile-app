@@ -230,8 +230,10 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
         val groupedSets = remember(state.workoutSets, selectedWorkoutDate) {
             state.workoutSets
                 .filter { it.epochDay == selectedWorkoutDate.toEpochDay() }
-                .groupBy { it.exerciseName to it.weightLbs }
-                .map { (key, sets) -> GroupedWorkoutSet(exerciseName = key.first, weightLbs = key.second, setCount = sets.size) }
+                .groupBy { Triple(it.exerciseName, it.weightLbs, it.reps) }
+                .map { (key, sets) ->
+                    GroupedWorkoutSet(exerciseName = key.first, weightLbs = key.second, reps = key.third, setCount = sets.size)
+                }
         }
         if (groupedSets.isEmpty()) {
             Text(
@@ -298,8 +300,8 @@ fun PowerliftingScreen(viewModel: PowerliftingViewModel) {
     }
 }
 
-/** Same exercise logged at the same weight multiple times in a day, collapsed into one row with a set count. */
-private data class GroupedWorkoutSet(val exerciseName: String, val weightLbs: Float, val setCount: Int)
+/** Same exercise logged at the same weight and reps multiple times in a day, collapsed into one row with a set count. */
+private data class GroupedWorkoutSet(val exerciseName: String, val weightLbs: Float, val reps: Int, val setCount: Int)
 
 @Composable
 private fun WorkoutSetRow(grouped: GroupedWorkoutSet) {
@@ -314,7 +316,7 @@ private fun WorkoutSetRow(grouped: GroupedWorkoutSet) {
             modifier = Modifier.weight(1f)
         )
         Text(
-            text = "${grouped.weightLbs.toInt()} lbs × ${grouped.setCount} set${if (grouped.setCount != 1) "s" else ""}",
+            text = "${grouped.weightLbs.toInt()} lbs × ${grouped.reps} reps × ${grouped.setCount} set${if (grouped.setCount != 1) "s" else ""}",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
