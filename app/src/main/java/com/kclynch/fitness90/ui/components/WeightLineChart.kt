@@ -135,12 +135,13 @@ fun WeightLineChart(
             }
 
             if (showCalories && calorieEntries.isNotEmpty()) {
-                val minCal = calorieEntries.minOf { it.calories }
+                val rawMinCal = calorieEntries.minOf { it.calories }
                     .let { if (calorieTarget != null) minOf(it, calorieTarget.toInt()) else it }
                     .toFloat()
-                val maxCal = calorieEntries.maxOf { it.calories }
+                val rawMaxCal = calorieEntries.maxOf { it.calories }
                     .let { if (calorieTarget != null) maxOf(it, calorieTarget.toInt()) else it }
                     .toFloat()
+                val (minCal, maxCal) = paddedSpan(rawMinCal, rawMaxCal, calorieTarget ?: rawMaxCal.coerceAtLeast(1f))
                 val calorieSpan = (maxCal - minCal).let { if (it < 1f) 1f else it }
                 val yForCalories = { calories: Float ->
                     val fraction = ((calories - minCal) / calorieSpan).coerceIn(0f, 1f)
@@ -211,6 +212,20 @@ fun WeightLineChart(
             )
         }
     }
+}
+
+/**
+ * Expands [rawMin]..[rawMax] symmetrically, if needed, so the visible span
+ * is never less than [minFraction] of [reference] (typically the goal
+ * target). Without this, a metric with only a few entries sitting close to
+ * its target — calories being the common case — gets its tiny natural range
+ * stretched to fill the whole chart height, making a trivial difference
+ * (e.g. 7 kcal off a 2500 target) look like it's way off.
+ */
+private fun paddedSpan(rawMin: Float, rawMax: Float, reference: Float, minFraction: Float = 0.1f): Pair<Float, Float> {
+    val minSpan = reference * minFraction
+    val extra = (minSpan - (rawMax - rawMin)).coerceAtLeast(0f) / 2f
+    return (rawMin - extra) to (rawMax + extra)
 }
 
 @Composable

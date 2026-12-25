@@ -118,10 +118,15 @@ fun SimpleTargetLineChart(
             }
 
             if (showSecondary) {
-                val minSecondary = secondarySeries.minOf { it.second }
+                val rawMinSecondary = secondarySeries.minOf { it.second }
                     .let { if (secondaryTargetValue != null) minOf(it, secondaryTargetValue) else it }
-                val maxSecondary = secondarySeries.maxOf { it.second }
+                val rawMaxSecondary = secondarySeries.maxOf { it.second }
                     .let { if (secondaryTargetValue != null) maxOf(it, secondaryTargetValue) else it }
+                val (minSecondary, maxSecondary) = paddedSpan(
+                    rawMinSecondary,
+                    rawMaxSecondary,
+                    secondaryTargetValue ?: rawMaxSecondary.coerceAtLeast(1f)
+                )
                 val secondarySpan = (maxSecondary - minSecondary).let { if (it < 1f) 1f else it }
                 val yForSecondary = { value: Float ->
                     val fraction = ((value - minSecondary) / secondarySpan).coerceIn(0f, 1f)
@@ -186,6 +191,20 @@ fun SimpleTargetLineChart(
             }
         }
     }
+}
+
+/**
+ * Expands [rawMin]..[rawMax] symmetrically, if needed, so the visible span
+ * is never less than [minFraction] of [reference] (typically the goal
+ * target). Without this, a metric with only a few entries sitting close to
+ * its target — protein being the common case — gets its tiny natural range
+ * stretched to fill the whole chart height, making a trivial difference
+ * look like it's way off.
+ */
+private fun paddedSpan(rawMin: Float, rawMax: Float, reference: Float, minFraction: Float = 0.1f): Pair<Float, Float> {
+    val minSpan = reference * minFraction
+    val extra = (minSpan - (rawMax - rawMin)).coerceAtLeast(0f) / 2f
+    return (rawMin - extra) to (rawMax + extra)
 }
 
 @Composable
