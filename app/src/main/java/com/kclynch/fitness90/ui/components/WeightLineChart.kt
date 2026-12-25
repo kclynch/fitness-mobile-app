@@ -29,6 +29,12 @@ import java.time.temporal.ChronoUnit
 
 private val CalorieColor = Color(0xFFEF6C00)
 
+/** Roughly 1 cm on a typical phone — dp is defined as 1/160 inch, so this is a fixed physical size, not a fraction of the chart. */
+private val TargetBandHeight = 64.dp
+
+/** The shaded target-range band spans the target value ± this fraction. */
+private const val TargetBandFraction = 0.05f
+
 private val PerfectGreen = Color(0xFF2E7D32)
 private val MissedOneGreen = Color(0xFF2E7D32)
 private val MissedYellow = Color(0xFFFBC02D)
@@ -135,28 +141,41 @@ fun WeightLineChart(
             }
 
             if (showCalories && calorieEntries.isNotEmpty()) {
-                val rawMinCal = calorieEntries.minOf { it.calories }
-                    .let { if (calorieTarget != null) minOf(it, calorieTarget.toInt()) else it }
-                    .toFloat()
-                val rawMaxCal = calorieEntries.maxOf { it.calories }
-                    .let { if (calorieTarget != null) maxOf(it, calorieTarget.toInt()) else it }
-                    .toFloat()
-                val (minCal, maxCal) = paddedSpan(rawMinCal, rawMaxCal, calorieTarget ?: rawMaxCal.coerceAtLeast(1f))
-                val calorieSpan = (maxCal - minCal).let { if (it < 1f) 1f else it }
-                val yForCalories = { calories: Float ->
-                    val fraction = ((calories - minCal) / calorieSpan).coerceIn(0f, 1f)
-                    size.height - fraction * size.height
-                }
+                val target = calorieTarget
+                val yForCalories: (Float) -> Float
+                val centerY = size.height / 2f
 
-                if (calorieTarget != null) {
-                    val calorieTargetY = yForCalories(calorieTarget)
+                if (target != null && target > 0f) {
+                    // A fixed-height band, not scaled to the data range: the
+                    // target sits at the vertical center and ±5% around it
+                    // always occupies the same small slice of screen, so a
+                    // handful of calorie entries near target don't get
+                    // stretched into looking like a dramatic miss.
+                    val bandHalfHeightPx = TargetBandHeight.toPx() / 2f
+                    val pixelsPerUnit = bandHalfHeightPx / (target * TargetBandFraction)
+                    yForCalories = { calories -> (centerY - (calories - target) * pixelsPerUnit).coerceIn(0f, size.height) }
+
+                    drawRect(
+                        color = CalorieColor.copy(alpha = 0.15f),
+                        topLeft = Offset(0f, centerY - bandHalfHeightPx),
+                        size = androidx.compose.ui.geometry.Size(size.width, bandHalfHeightPx * 2f)
+                    )
                     drawLine(
                         color = CalorieColor,
-                        start = Offset(0f, calorieTargetY),
-                        end = Offset(size.width, calorieTargetY),
+                        start = Offset(0f, centerY),
+                        end = Offset(size.width, centerY),
                         strokeWidth = 2.dp.toPx(),
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 8f), 0f)
                     )
+                } else {
+                    val rawMinCal = calorieEntries.minOf { it.calories }.toFloat()
+                    val rawMaxCal = calorieEntries.maxOf { it.calories }.toFloat()
+                    val (minCal, maxCal) = paddedSpan(rawMinCal, rawMaxCal, rawMaxCal.coerceAtLeast(1f))
+                    val calorieSpan = (maxCal - minCal).let { if (it < 1f) 1f else it }
+                    yForCalories = { calories ->
+                        val fraction = ((calories - minCal) / calorieSpan).coerceIn(0f, 1f)
+                        size.height - fraction * size.height
+                    }
                 }
 
                 val caloriePoints = calorieEntries.map { entry ->

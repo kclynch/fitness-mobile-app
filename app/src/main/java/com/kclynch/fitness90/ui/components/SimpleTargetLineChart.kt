@@ -24,6 +24,12 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
+/** Roughly 1 cm on a typical phone — dp is defined as 1/160 inch, so this is a fixed physical size, not a fraction of the chart. */
+private val SecondaryTargetBandHeight = 64.dp
+
+/** The shaded secondary-series target-range band spans the target value ± this fraction. */
+private const val SecondaryTargetBandFraction = 0.05f
+
 /**
  * A small line chart (value vs. date) with a dashed horizontal target line,
  * shared by the Lifts and Golf screens. Deliberately a separate component
@@ -118,30 +124,44 @@ fun SimpleTargetLineChart(
             }
 
             if (showSecondary) {
-                val rawMinSecondary = secondarySeries.minOf { it.second }
-                    .let { if (secondaryTargetValue != null) minOf(it, secondaryTargetValue) else it }
-                val rawMaxSecondary = secondarySeries.maxOf { it.second }
-                    .let { if (secondaryTargetValue != null) maxOf(it, secondaryTargetValue) else it }
-                val (minSecondary, maxSecondary) = paddedSpan(
-                    rawMinSecondary,
-                    rawMaxSecondary,
-                    secondaryTargetValue ?: rawMaxSecondary.coerceAtLeast(1f)
-                )
-                val secondarySpan = (maxSecondary - minSecondary).let { if (it < 1f) 1f else it }
-                val yForSecondary = { value: Float ->
-                    val fraction = ((value - minSecondary) / secondarySpan).coerceIn(0f, 1f)
-                    size.height - fraction * size.height
-                }
+                val secondaryTarget = secondaryTargetValue
+                val yForSecondary: (Float) -> Float
+                val secondaryCenterY = size.height / 2f
 
-                if (secondaryTargetValue != null) {
-                    val secondaryTargetY = yForSecondary(secondaryTargetValue)
+                if (secondaryTarget != null && secondaryTarget > 0f) {
+                    // A fixed-height band, not scaled to the data range: the
+                    // target sits at the vertical center and ±5% around it
+                    // always occupies the same small slice of screen, so a
+                    // handful of entries near target don't get stretched
+                    // into looking like a dramatic miss.
+                    val bandHalfHeightPx = SecondaryTargetBandHeight.toPx() / 2f
+                    val pixelsPerUnit = bandHalfHeightPx / (secondaryTarget * SecondaryTargetBandFraction)
+                    yForSecondary = { value ->
+                        (secondaryCenterY - (value - secondaryTarget) * pixelsPerUnit).coerceIn(0f, size.height)
+                    }
+
+                    drawRect(
+                        color = secondaryColor.copy(alpha = 0.15f),
+                        topLeft = Offset(0f, secondaryCenterY - bandHalfHeightPx),
+                        size = androidx.compose.ui.geometry.Size(size.width, bandHalfHeightPx * 2f)
+                    )
                     drawLine(
                         color = secondaryColor,
-                        start = Offset(0f, secondaryTargetY),
-                        end = Offset(size.width, secondaryTargetY),
+                        start = Offset(0f, secondaryCenterY),
+                        end = Offset(size.width, secondaryCenterY),
                         strokeWidth = 2.dp.toPx(),
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 8f), 0f)
                     )
+                } else {
+                    val rawMinSecondary = secondarySeries.minOf { it.second }
+                    val rawMaxSecondary = secondarySeries.maxOf { it.second }
+                    val (minSecondary, maxSecondary) =
+                        paddedSpan(rawMinSecondary, rawMaxSecondary, rawMaxSecondary.coerceAtLeast(1f))
+                    val secondarySpan = (maxSecondary - minSecondary).let { if (it < 1f) 1f else it }
+                    yForSecondary = { value ->
+                        val fraction = ((value - minSecondary) / secondarySpan).coerceIn(0f, 1f)
+                        size.height - fraction * size.height
+                    }
                 }
 
                 val secondaryOffsets = secondarySeries.map { (date, value) ->
